@@ -1,5 +1,5 @@
 use crate::{
-    SceneState, game::state::GameState, lobby::player::{Player, PlayerConnectionType}, systems::{in_game::InGamePlugin, lobby_client::LobbyPlugin, lobby_server::{ConnectionAction, PlayerConnectionMessage, ServerAction, ServerStateMessage}, main_menu::MainMenuPlugin},
+    SceneState, game::state::GameState, lobby::player::{Player, PlayerConnectionType}, systems::{in_game::InGamePlugin, lobby_client::LobbyClientPlugin, lobby_server::{ConnectionAction, PlayerConnectionMessage, ServerAction, ServerStateMessage}, main_menu::MainMenuPlugin},
 };
 use bevy::prelude::*;
 
@@ -40,7 +40,7 @@ fn swap_message_reader(
     mut next_scene_state: ResMut<NextState<SceneState>>,
     mut next_game_state: ResMut<NextState<GameState>>,
     menu_query: Query<&MainMenuPlugin>,
-    lobby_query: Query<&LobbyPlugin>,
+    lobby_query: Query<&LobbyClientPlugin>,
     in_game_query: Query<&InGamePlugin>,
     mut commands: Commands,
     mut server_state_message_writer: MessageWriter<ServerStateMessage>,
@@ -61,7 +61,7 @@ fn swap_message_reader(
                 commands.despawn_all::<With<MainMenuPlugin>>();
             }
             SceneState::InLobby if lobby_query.single().is_ok() => {
-                commands.despawn_all::<With<LobbyPlugin>>();
+                commands.despawn_all::<With<LobbyClientPlugin>>();
             }
             SceneState::InGame if in_game_query.single().is_ok() => {
                 commands.despawn_all::<With<InGamePlugin>>();

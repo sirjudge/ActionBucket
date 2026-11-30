@@ -1,11 +1,17 @@
+use std::{
+    collections::VecDeque,
+};
+use chrono::TimeDelta;
+use chrono::prelude::*;
+use chrono::Local;
 use crate::{
-    SceneState,
-    lobby::{lobby::Lobby, player::PlayerConnectionType},
-    systems::{
+    SceneState, lobby::{
+        lobby_resource::ServerLobby,
+        player::{PlayerConnectionType},
+    }, systems::{
         SceneSwapMessage,
-        lobby_server::{ConnectionAction, PlayerConnectionMessage},
-    },
-    ui::components::spawn_button,
+        lobby_server::{ConnectionAction, PlayerCharacterChangeMessage, PlayerConnectionMessage},
+    }, ui::components::spawn_button,
 };
 use bevy::{
     prelude::*,
@@ -28,22 +34,73 @@ struct MatchSettingsButton;
 struct QuitToMainMenuButton;
 
 #[derive(Component)]
-pub struct LobbyPlugin;
+pub struct LobbyClientPlugin;
+
+
+#[derive(Resource, Default)]
+pub struct LocalLobbyConfiguration {
+    pub local_lobby: Option<ServerLobby>,
+    pub synced_server_lobby: Option<ServerLobby>,
+    pub last_synced_time: DateTime<Local>,
+    pub hosted_locally: bool
+}
 
 #[derive(Component)]
 pub struct LobbyUi;
 
-impl Plugin for LobbyPlugin {
+impl Plugin for LobbyClientPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, Self::display_toggle_on_state_update);
+        app.insert_resource(LocalLobbyConfiguration::default());
+        app.add_systems(Update, (Self::display_toggle_on_state_update, Self::sync_server_lobby));
     }
 }
 
-impl LobbyPlugin {
+impl LobbyClientPlugin {
+    fn should_resync_with_server(last_synced_time: &DateTime<Local>, local_lobby: &Option<ServerLobby>) -> bool {
+        if local_lobby.is_none(){
+            info!("local lobby is not already set");
+            return true;
+        }
+
+        let sync_offset = Local::now() - TimeDelta::seconds(15);
+        let last_synced_longer_than_offset = last_synced_time < &sync_offset;
+        if last_synced_longer_than_offset {
+            info!("local lobby has not been synced longer than offset returning true");
+            true
+        }
+        else {
+            false
+        }
+    }
+
+    /// If the last synced time is greater than the sync time minutes ago 
+    /// resync the local lobby
+    fn sync_server_lobby(mut local_lobby: ResMut<LocalLobbyConfiguration>, mut server_lobby: ResMut<ServerLobby>){
+        if !Self::should_resync_with_server(&local_lobby.last_synced_time, &local_lobby.local_lobby){
+            return;
+        }
+
+        info!("executing sync with server");
+        local_lobby.last_synced_time = Local::now();
+
+
+        if local_lobby.hosted_locally {
+            //get local server lobby configuration
+            // let server_lobby = Lobby::default();
+            // local_lobby.local_lobby = Some(default_lobby);
+        }
+        else {
+            //TODO: need to actually get this sync done
+            let default_lobby = ServerLobby::default();
+            local_lobby.local_lobby = Some(default_lobby);
+        }
+    }
+
     fn display_toggle_on_state_update(
         mut commands: Commands,
         interface_state: ResMut<State<SceneState>>,
         lobby_query: Query<Entity, With<LobbyUi>>,
+        player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>,
     ) {
         match lobby_query.single() {
             Ok(lobby_ui) => {
@@ -96,7 +153,7 @@ impl LobbyPlugin {
                     ActionBucket1Button,
                     spawn_button("Action Bucket 1"),
                     Name::new("ActionBucket1"),
-                    observe(|_activate: On<Activate> | {
+                    observe(|_activate: On<Activate>, mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage> | {
                         info!("action bucket 1 selected");
                     }),
                 ));
@@ -104,7 +161,7 @@ impl LobbyPlugin {
                     ActionBucket2Button,
                     spawn_button("Action Bucket 2"),
                     Name::new("ActionBucket2"),
-                    observe(|_activate: On<Activate> | {
+                    observe(|_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                         info!("action bucket 2 selected");
                     }),
                 ));
@@ -112,7 +169,7 @@ impl LobbyPlugin {
                     ActionBucket3Button,
                     Name::new("ActionBucket3"),
                     spawn_button("Action Bucket 3"),
-                    observe(|_activate: On<Activate> | {
+                    observe(|_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                         info!("action bucket 3 selected");
                     }),
                 ));
@@ -120,8 +177,12 @@ impl LobbyPlugin {
                     ActionBucket4Button,
                     Name::new("ActionBucket4"),
                     spawn_button("Action Bucket 3"),
-                    observe(|_activate: On<Activate> | {
+                    observe(|_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                         info!("action bucket 4 selected");
+                        player_change_message_writer.write(PlayerCharacterChangeMessage {
+                            player_port: todo!(),
+                            fighter: todo!() 
+                        });
                     }),
                 ));
 
@@ -167,7 +228,7 @@ impl LobbyPlugin {
                                 _activate: On<Activate>,
                                 mut scene_swap_message_writer: MessageWriter<SceneSwapMessage>,
                                 mut player_connection_message_writer: MessageWriter<PlayerConnectionMessage>,
-                                lobby: Res<Lobby>
+                                lobby: Res<ServerLobby>
                             | {
                                 info!("quit to menu button pushed");
 
@@ -190,5 +251,16 @@ impl LobbyPlugin {
                         ));
                     });
             });
+    }
+}
+
+#[cfg(test)]
+mod lobby_client_tests {
+    use super:: *;
+
+    #[test]
+    fn default_lobby_config_has_unsynced_lobby(){
+        let lobby_config = LocalLobbyConfiguration::default();
+        assert!(lobby_config.synced_server_lobby.is_none());
     }
 }

@@ -5,7 +5,7 @@ use crate::{
         state::GameState,
     },
     infra::rngeesus,
-    lobby::lobby::Lobby,
+    lobby::lobby_resource::ServerLobby,
 };
 use bevy::prelude::*;
 use std::collections::{HashMap, VecDeque};
@@ -128,7 +128,7 @@ impl InGamePlugin {
         mut next_match_state: ResMut<NextState<MatchState>>,
         fight_resource: ResMut<FightResource>,
         asset_server: Res<AssetServer>,
-        lobby: ResMut<Lobby>,
+        lobby: ResMut<ServerLobby>,
     ) {
         match game_state.get() {
             &GameState::MatchStarting => {
@@ -160,7 +160,7 @@ impl InGamePlugin {
     fn initialize_match(
         mut fight_resource: ResMut<FightResource>,
         asset_server: Res<AssetServer>,
-        lobby: ResMut<Lobby>,
+        lobby: ResMut<ServerLobby>,
     ) {
         //Initialize fighter list for which to spawn fighters in from
         if fight_resource.fighter_list.is_empty() {

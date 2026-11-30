@@ -1,4 +1,4 @@
-use crate::{GameState, SceneState, lobby::lobby::Lobby, systems::lobby_server::ServerState};
+use crate::{GameState, SceneState, lobby::lobby_resource::ServerLobby, systems::lobby_server::ServerState};
 use bevy::{
     app::Plugin,
     diagnostic::LogDiagnosticsPlugin,
@@ -48,7 +48,7 @@ impl Plugin for DebugPlugin {
                 Self::toggle_debug_ui.run_if(state_changed::<DebugModeState>),
                 (
                     Self::debug_ui_update,
-                    Self::debug_lobby_update.run_if(resource_exists::<Lobby>),
+                    Self::debug_lobby_update.run_if(resource_exists::<ServerLobby>),
                     Self::server_ui_update.run_if(in_state(ServerState::Started)),
                 )
                     .run_if(in_state(DebugModeState::On)),
@@ -135,7 +135,7 @@ impl DebugPlugin {
     }
 
     fn debug_lobby_update(
-        lobby: Res<Lobby>,
+        lobby: Res<ServerLobby>,
         mut lobby_text_query: Single<&mut Text, With<LobbyInfoUi>>,
     ) {
         if lobby_text_query.is_empty() {

@@ -3,7 +3,7 @@ use bevy::prelude::*;
 use crate::{
     game::state::{GameState, SceneState},
     systems::{
-        MenuSwapPlugin, debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyPlugin,
+        MenuSwapPlugin, debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyClientPlugin,
         lobby_server::ServerPlugin, main_menu::MainMenuPlugin,
     },
 };
@@ -39,7 +39,7 @@ impl Plugin for AppPlugin {
 
         app.add_plugins((
             infra::audio::plugin,
-            LobbyPlugin,
+            LobbyClientPlugin,
             MainMenuPlugin,
             MenuSwapPlugin,
             InGamePlugin,

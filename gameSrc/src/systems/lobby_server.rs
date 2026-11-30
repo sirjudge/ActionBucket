@@ -1,7 +1,7 @@
 use crate::{
     game::{fighter::Fighter, state::SceneState},
     lobby::{
-        lobby::Lobby,
+        lobby_resource::ServerLobby,
         player::{Player, PlayerConnectionType},
         port::PlayerPort
     },
@@ -57,10 +57,10 @@ pub struct ServerPlugin;
 /// NOTE: the plugin build() method uses `Lobby::Default()` when initializing
 impl Plugin for ServerPlugin {
     fn build(&self, app: &mut App) {
-        let default_lobby = Lobby::default();
+        let default_lobby = ServerLobby::default();
         info!("Created default lobby:{:?}", default_lobby);
 
-        app.insert_resource::<Lobby>(default_lobby)
+        app.insert_resource::<ServerLobby>(default_lobby)
             .add_message::<ServerStateMessage>()
             .insert_state(ServerState::Stopped);
 
@@ -131,7 +131,7 @@ impl ServerPlugin {
     /// checks if it's a player connection or disconnection and performs the appropriate actions
     fn player_connection_message_reader(
         mut connection_message_reader: MessageReader<PlayerConnectionMessage>,
-        mut lobby: ResMut<Lobby>,
+        mut lobby: ResMut<ServerLobby>,
     ) {
         for message in connection_message_reader.read() {
             match message.connection_action {
@@ -161,7 +161,7 @@ impl ServerPlugin {
     }
 
     fn player_character_change_reader(
-        mut lobby: ResMut<Lobby>,
+        mut lobby: ResMut<ServerLobby>,
         mut player_change_message_reader: MessageReader<PlayerCharacterChangeMessage>,
     ) {
         for message in player_change_message_reader.read() {
