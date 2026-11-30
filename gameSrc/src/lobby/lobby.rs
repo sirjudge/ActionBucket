@@ -33,8 +33,7 @@ pub struct Lobby {
     pub remote_ports: Vec<PlayerPort>,
     //TODO: need to add this at a later point
     pub lobby_id: Uuid,
-    pub lobby_password: Option<String>
-
+    pub lobby_password: Option<String>,
 }
 
 impl Display for Lobby {
@@ -74,32 +73,35 @@ impl Display for Lobby {
 }
 
 impl Lobby {
+    ///NOTE: This default setting is always assuming the first player
+    ///will ALWAYS be in port 1. If this changes this should be re-examined
     pub(crate) fn default() -> Self {
         let mut return_lobby = Lobby {
             total_players_allowed_in_lobby: MAX_PLAYERS_IN_LOBBY,
             total_players_allowed_in_game: MAX_PLAYERS_IN_GAME,
             game_type: MatchEndConditionType::Lives,
             port_player_map: HashMap::new(),
-            //NOTE: This default setting is always assuming the first player
-            //will ALWAYS be in port 1
             hosting_port: PlayerPort::One,
             local_ports: Vec::new(),
             remote_ports: Vec::new(),
             lobby_id: Uuid::new_v4(),
-            lobby_password: None
+            lobby_password: None,
         };
 
         return_lobby.initialize_port_mapping();
-        return return_lobby;
+
+        return_lobby
     }
 
-    pub fn update_password(&mut self, password: &str){
+    pub fn update_password(&mut self, password: &str) {
         if password.is_empty() {
             warn!("Password field is empty");
         }
         self.lobby_password = Some(password.to_string());
     }
 
+    /// Retrieves the first available port with the player set as `None` in
+    /// order from port 1 -> final port
     pub fn find_first_available_port(&mut self) -> Option<PlayerPort> {
         if self.port_player_map.is_empty() {
             error!("Player list is currently uninitialized");
@@ -107,11 +109,13 @@ impl Lobby {
         }
 
         PlayerPort::iter().find(|port| {
+            info!("looking through port: {:?}", port);
             self.port_player_map.contains_key(port) && self.port_player_map[port].is_none()
         })
     }
 
-    pub(crate) fn add_player_to_list(
+    /// Adds the passed in player to the `port_player_map` hash map
+    pub(crate) fn add_player_to_available_port(
         &mut self,
         player: &Player,
         connection_type: &PlayerConnectionType,
@@ -130,17 +134,17 @@ impl Lobby {
 
                 // and add the port to the local or remote connection list
                 match connection_type {
-                    PlayerConnectionType::Unconnected =>{}
-                    PlayerConnectionType::Local =>{
+                    PlayerConnectionType::Local => {
                         self.local_ports.push(port.clone());
                     }
-                    PlayerConnectionType::Remote =>{
+                    PlayerConnectionType::Remote => {
                         self.remote_ports.push(port.clone());
                     }
-                    PlayerConnectionType::Host => todo!()
+                    PlayerConnectionType::Unconnected => todo!(),
+                    PlayerConnectionType::Host => todo!(),
                 }
 
-                // register the player to the port map 
+                // register the player to the port map
                 self.port_player_map.entry(port).and_modify(|player_value| {
                     let mut updated_player = player.clone();
                     updated_player.player_connection_id = Some(Uuid::new_v4());
@@ -153,6 +157,11 @@ impl Lobby {
         }
     }
 
+    /// Using the passed in player, finds the first player that matches the 
+    /// connection ID of that player and disconnects it from it's associated 
+    /// port.
+    /// NOTE: At the comparison core we're overwriting the `.eq()` 
+    /// method in the `Player` struct impl. This means no further checks are being done at the moment
     pub(crate) fn disconnect_player_with_player(
         &mut self,
         player_to_disconnect: &Player,
@@ -190,6 +199,7 @@ impl Lobby {
         }
     }
 
+    /// disconnects the player attatched to the associated port
     pub(crate) fn disconnect_player_with_port(&mut self, player_port: &PlayerPort) {
         if player_port == &self.hosting_port {
             error!(
@@ -205,9 +215,11 @@ impl Lobby {
             });
     }
 
+    /// If the current player port map is empty (ie. not initialized already), loop over the max
+    /// players in the lobby 
     fn initialize_port_mapping(&mut self) {
         //TODO: Need to add a unit test for this case
-        if self.port_player_map.is_empty() {
+        if !self.port_player_map.is_empty() {
             error!("Port mapping table is already initialized and is non-empty, returning early");
             return;
         }
@@ -243,6 +255,9 @@ impl Lobby {
                 }
             };
 
+            //TODO: I think this will break if we have a port outside of the 
+            //enums I've added, probably should have some better way to handle 
+            //out of bounds or just maybe initailize a big number worth of ports?
             match PlayerPort::i8_to_port(&i8_i) {
                 Ok(port) => {
                     self.port_player_map.insert(port, None);
@@ -260,20 +275,26 @@ mod game_lobby_struct_test {
     use super::*;
 
     #[test]
-    fn lobby_default_init_successul() {
+    fn lobby_default_init() {
         let lobby = Lobby::default();
-        assert_eq!(lobby.total_players_allowed_in_game,MAX_PLAYERS_IN_GAME);
-        assert_eq!(lobby.total_players_allowed_in_lobby, MAX_PLAYERS_IN_LOBBY);
-        assert_eq!(lobby.game_type, MatchEndConditionType::Lives);
-        assert!(lobby.port_player_map.is_empty());
+        assert_eq!(lobby.total_players_allowed_in_game, MAX_PLAYERS_IN_GAME, "expected total players in game to equal MAX_PLAYERS_IN_GAME but was {:?} instead", lobby.total_players_allowed_in_game);
+        assert_eq!(lobby.total_players_allowed_in_lobby, MAX_PLAYERS_IN_LOBBY, "expected total player in lobby to be MAX_PLAYERS_IN_LOBBY {:?} instead", lobby.total_players_allowed_in_lobby);
+        assert_eq!(lobby.game_type, MatchEndConditionType::Lives, "Expected default lobby game type to be lives{:?} instead", lobby.game_type);
+        assert!(!lobby.port_player_map.is_empty(), "Expected player port map to be initailized but was empty");
     }
 
     #[test]
     fn lobby_initialization_method_successfully_inits_ports_with_no_players() {
-        let mut lobby = Lobby::default();
-        assert!(lobby.port_player_map.is_empty());
-        assert!(!lobby.port_player_map.is_empty());
-        assert!(lobby.port_player_map.keys().count() > 0);
+        let lobby = Lobby::default();
+        //TODO: this is failing...why??
+        assert!(!lobby.port_player_map.is_empty(), "expected player port map to be initialized but was empty instead");
+        assert!(lobby.port_player_map.keys().count() > 0, "expected player port map keys to be a positive non-zero count but was {:?} instead", lobby.port_player_map.keys().count());
+        //Note: Similar to the note within the source code, this is an 
+        //explicit assumption I'm making at the moment because it's a small debt 
+        //to simplify things down the line
+        assert_eq!(lobby.hosting_port, PlayerPort::One);
+        assert!(lobby.lobby_password.is_none());
+        assert!(!lobby.lobby_id.is_nil());
     }
 
     #[test]
@@ -281,7 +302,12 @@ mod game_lobby_struct_test {
         let mut lobby = Lobby::default();
         match lobby.find_first_available_port() {
             Some(port) => {
-                assert_eq!(port, PlayerPort::One, "expected open port to be player 1 but found {:?}", port);
+                assert_eq!(
+                    port,
+                    PlayerPort::One,
+                    "expected open port to be player 1 but found {:?}",
+                    port
+                );
             }
             None => {
                 panic!("expected to find open port but returned none instead");
@@ -306,12 +332,18 @@ mod game_lobby_struct_test {
 
         // add player to lobby as local connection
         let player = Player::default();
-        lobby.add_player_to_list(&player, &PlayerConnectionType::Local);
+        lobby.add_player_to_available_port(&player, &PlayerConnectionType::Local);
 
-        assert!(!lobby.local_ports.is_empty(), "expected local port mappings to not be empty");
-        assert_eq!(lobby.local_ports.len(),1, "expected local port length of 1 but was {:?} instead", lobby.local_ports.len());
-
-
+        assert!(
+            !lobby.local_ports.is_empty(),
+            "expected local port mappings to not be empty"
+        );
+        assert_eq!(
+            lobby.local_ports.len(),
+            1,
+            "expected local port length of 1 but was {:?} instead",
+            lobby.local_ports.len()
+        );
 
         match lobby.port_player_map.get(&PlayerPort::One) {
             Some(player_option) => {
@@ -333,13 +365,13 @@ mod game_lobby_struct_test {
     }
 
     #[test]
-    fn password_spawns_empty_and_sets_successfully(){
+    fn password_spawns_empty_and_sets_successfully() {
         let mut lobby = Lobby::default();
-       assert!( lobby.lobby_password.is_none());
-       lobby.update_password("test string");
-       if let Some(password) = lobby.lobby_password {
-           assert_eq!(password,"test string");
-       }
+        assert!(lobby.lobby_password.is_none());
+        lobby.update_password("test string");
+        if let Some(password) = lobby.lobby_password {
+            assert_eq!(password, "test string");
+        }
     }
 
     //TODO: need to add the following unit tests

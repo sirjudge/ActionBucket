@@ -1,9 +1,11 @@
-use bevy::prelude::*;
 use crate::{
-    game::{fighter::Fighter, state::SceneState}, lobby::{
-        lobby::Lobby, player::{Player, PlayerConnectionType, PlayerPort},
+    game::{fighter::Fighter, state::SceneState},
+    lobby::{
+        lobby::Lobby,
+        player::{Player, PlayerConnectionType, PlayerPort},
     },
 };
+use bevy::prelude::*;
 
 pub enum ConnectionAction {
     Connect,
@@ -19,15 +21,15 @@ pub struct PlayerCharacterChangeMessage {
 #[derive(Message)]
 pub struct PlayerConnectionMessage {
     pub player: Player,
-    pub connection_message_type: ConnectionAction,
-    pub connection_type: PlayerConnectionType
+    pub connection_action: ConnectionAction,
+    pub connection_type: PlayerConnectionType,
 }
 
 #[derive(States, Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub enum ServerState {
-    Stopped,
-    Initializing,
+    Starting,
     Started,
+    Stopped,
     Stopping,
 }
 
@@ -50,11 +52,17 @@ pub enum ServerAction {
 #[derive(Component)]
 pub struct ServerPlugin;
 
+/// Responsible for starting the lobby server which handles the networking, channels, and all that.
+/// NOTE: the plugin build() method uses `Lobby::Default()` when initializing
 impl Plugin for ServerPlugin {
     fn build(&self, app: &mut App) {
-        app.insert_resource::<Lobby>(Lobby::default())
+        let default_lobby = Lobby::default();
+        info!("Created default lobby:{:?}", default_lobby);
+
+        app.insert_resource::<Lobby>(default_lobby)
             .add_message::<ServerStateMessage>()
             .insert_state(ServerState::Stopped);
+
         app.add_message::<PlayerConnectionMessage>()
             .add_message::<PlayerCharacterChangeMessage>();
 
@@ -78,11 +86,14 @@ impl ServerPlugin {
         mut next_server_state: ResMut<NextState<ServerState>>,
     ) {
         for message in state_reader.read() {
-            info!("Got server action message to do action:{:?}", message.server_action);
+            info!(
+                "Got server action message to do action:{:?}",
+                message.server_action
+            );
             match current_server_state.get() {
                 ServerState::Stopped => match message.server_action {
                     ServerAction::Start => {
-                        next_server_state.set(ServerState::Initializing);
+                        next_server_state.set(ServerState::Starting);
                         //TODO: Do server stuff here maybe
                         next_server_state.set(ServerState::Started);
                     }
@@ -103,7 +114,6 @@ impl ServerPlugin {
                     ServerAction::Stop => {
                         next_server_state.set(ServerState::Stopping);
                         todo!("Need to despawn and stop stuff");
-                        next_server_state.set(ServerState::Stopped);
                     }
                 },
                 _ => {
@@ -116,18 +126,20 @@ impl ServerPlugin {
         }
     }
 
+    /// Message reader for the `PlayerConnectionMessage`. Upon a received message
+    /// checks if it's a player connection or disconnection and performs the appropriate actions
     fn player_connection_message_reader(
         mut connection_message_reader: MessageReader<PlayerConnectionMessage>,
         mut lobby: ResMut<Lobby>,
     ) {
         for message in connection_message_reader.read() {
-            match message.connection_message_type {
+            match message.connection_action {
                 ConnectionAction::Connect => {
                     info!(
                         "Processing player connection for player:{:?}",
                         message.player
                     );
-                    lobby.add_player_to_list(&message.player, &message.connection_type);
+                    lobby.add_player_to_available_port(&message.player, &message.connection_type);
                 }
                 ConnectionAction::Disconnect => {
                     info!(

@@ -94,8 +94,8 @@ impl Default for Player {
     fn default() -> Self {
         Self {
             selected_fighter: Default::default(),
-            player_connection_type: Default::default(),
-            player_connection_id: Default::default(),
+            player_connection_type: PlayerConnectionType::Unconnected, 
+            player_connection_id:None, 
             //TODO: Not sure what the best way to handle this
             //default is. Keep human for now and expand to cpu later maybe?
             player_type: PlayerType::Human,
@@ -132,5 +132,18 @@ impl Display for Player {
         };
 
         write!(f, "{},{}", connection_string, fighter_string)
+    }
+}
+
+#[cfg(test)]
+mod player_tests {
+    use super::*;
+
+    #[test]
+    fn default_player_initializes(){
+        let default_player = Player::default();
+        assert!(default_player.selected_fighter.is_none());
+        assert_eq!(default_player.player_connection_type, PlayerConnectionType::Unconnected);
+        assert!(default_player.player_connection_id.is_none());
     }
 }

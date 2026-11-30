@@ -1,5 +1,5 @@
 # Description
-2d platform fighter built for my friends to have ha ha silly fun time
+2d platform fighter built with express permission of my friend ActionBucket for his likeness
 
 # Building
 ## Prerequisites

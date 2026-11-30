@@ -176,7 +176,7 @@ impl LobbyPlugin {
                                     if let Some(player_option) = lobby.port_player_map.get(player_port_to_disconnect) && let Some(player) = player_option {
                                         let disconnect_message = PlayerConnectionMessage {
                                             player: player.clone(),
-                                            connection_message_type: ConnectionAction::Disconnect,
+                                            connection_action: ConnectionAction::Disconnect,
                                             connection_type: PlayerConnectionType::Local
                                          };
                                         player_connection_message_writer.write(disconnect_message);
