@@ -2,7 +2,8 @@ use crate::{
     game::{fighter::Fighter, state::SceneState},
     lobby::{
         lobby::Lobby,
-        player::{Player, PlayerConnectionType, PlayerPort},
+        player::{Player, PlayerConnectionType},
+        port::PlayerPort
     },
 };
 use bevy::prelude::*;

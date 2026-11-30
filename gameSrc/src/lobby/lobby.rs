@@ -1,4 +1,7 @@
-use crate::lobby::player::{Player, PlayerConnectionType, PlayerPort};
+use crate::lobby::{
+    player::{Player, PlayerConnectionType},
+    port::PlayerPort,
+};
 use bevy::{platform::collections::HashMap, prelude::*};
 use std::fmt::Display;
 use strum::IntoEnumIterator;
@@ -157,10 +160,10 @@ impl Lobby {
         }
     }
 
-    /// Using the passed in player, finds the first player that matches the 
-    /// connection ID of that player and disconnects it from it's associated 
+    /// Using the passed in player, finds the first player that matches the
+    /// connection ID of that player and disconnects it from it's associated
     /// port.
-    /// NOTE: At the comparison core we're overwriting the `.eq()` 
+    /// NOTE: At the comparison core we're overwriting the `.eq()`
     /// method in the `Player` struct impl. This means no further checks are being done at the moment
     pub(crate) fn disconnect_player_with_player(
         &mut self,
@@ -199,7 +202,7 @@ impl Lobby {
         }
     }
 
-    /// disconnects the player attatched to the associated port
+    /// disconnects the player attached to the associated port
     pub(crate) fn disconnect_player_with_port(&mut self, player_port: &PlayerPort) {
         if player_port == &self.hosting_port {
             error!(
@@ -216,7 +219,7 @@ impl Lobby {
     }
 
     /// If the current player port map is empty (ie. not initialized already), loop over the max
-    /// players in the lobby 
+    /// players in the lobby
     fn initialize_port_mapping(&mut self) {
         //TODO: Need to add a unit test for this case
         if !self.port_player_map.is_empty() {
@@ -255,9 +258,9 @@ impl Lobby {
                 }
             };
 
-            //TODO: I think this will break if we have a port outside of the 
-            //enums I've added, probably should have some better way to handle 
-            //out of bounds or just maybe initailize a big number worth of ports?
+            //TODO: I think this will break if we have a port outside of the
+            //enums I've added, probably should have some better way to handle
+            //out of bounds or just maybe initialize a big number worth of ports?
             match PlayerPort::i8_to_port(&i8_i) {
                 Ok(port) => {
                     self.port_player_map.insert(port, None);
@@ -277,20 +280,43 @@ mod game_lobby_struct_test {
     #[test]
     fn lobby_default_init() {
         let lobby = Lobby::default();
-        assert_eq!(lobby.total_players_allowed_in_game, MAX_PLAYERS_IN_GAME, "expected total players in game to equal MAX_PLAYERS_IN_GAME but was {:?} instead", lobby.total_players_allowed_in_game);
-        assert_eq!(lobby.total_players_allowed_in_lobby, MAX_PLAYERS_IN_LOBBY, "expected total player in lobby to be MAX_PLAYERS_IN_LOBBY {:?} instead", lobby.total_players_allowed_in_lobby);
-        assert_eq!(lobby.game_type, MatchEndConditionType::Lives, "Expected default lobby game type to be lives{:?} instead", lobby.game_type);
-        assert!(!lobby.port_player_map.is_empty(), "Expected player port map to be initailized but was empty");
+        assert_eq!(
+            lobby.total_players_allowed_in_game, MAX_PLAYERS_IN_GAME,
+            "expected total players in game to equal MAX_PLAYERS_IN_GAME but was {:?} instead",
+            lobby.total_players_allowed_in_game
+        );
+        assert_eq!(
+            lobby.total_players_allowed_in_lobby, MAX_PLAYERS_IN_LOBBY,
+            "expected total player in lobby to be MAX_PLAYERS_IN_LOBBY {:?} instead",
+            lobby.total_players_allowed_in_lobby
+        );
+        assert_eq!(
+            lobby.game_type,
+            MatchEndConditionType::Lives,
+            "Expected default lobby game type to be lives{:?} instead",
+            lobby.game_type
+        );
+        assert!(
+            !lobby.port_player_map.is_empty(),
+            "Expected player port map to be initialized but was empty"
+        );
     }
 
     #[test]
     fn lobby_initialization_method_successfully_inits_ports_with_no_players() {
         let lobby = Lobby::default();
         //TODO: this is failing...why??
-        assert!(!lobby.port_player_map.is_empty(), "expected player port map to be initialized but was empty instead");
-        assert!(lobby.port_player_map.keys().count() > 0, "expected player port map keys to be a positive non-zero count but was {:?} instead", lobby.port_player_map.keys().count());
-        //Note: Similar to the note within the source code, this is an 
-        //explicit assumption I'm making at the moment because it's a small debt 
+        assert!(
+            !lobby.port_player_map.is_empty(),
+            "expected player port map to be initialized but was empty instead"
+        );
+        assert!(
+            lobby.port_player_map.keys().count() > 0,
+            "expected player port map keys to be a positive non-zero count but was {:?} instead",
+            lobby.port_player_map.keys().count()
+        );
+        //Note: Similar to the note within the source code, this is an
+        //explicit assumption I'm making at the moment because it's a small debt
         //to simplify things down the line
         assert_eq!(lobby.hosting_port, PlayerPort::One);
         assert!(lobby.lobby_password.is_none());
