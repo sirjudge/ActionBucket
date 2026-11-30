@@ -1,6 +1,5 @@
-use crate::game::fighter_data_loader;
-use crate::game::fighter_data_loader::get_fighter_data_from_toml;
-use crate::game::fighter_data_loader::load_fighter_data_string;
+use crate::game::fighter_data_loader::get_fighter_list;
+use crate::lobby::port::PlayerPort;
 use crate::systems::lobby_server::ServerState;
 use crate::{
     SceneState,
@@ -30,13 +29,17 @@ struct ActionBucket4Button;
 #[derive(Component)]
 struct StartMatchButton;
 #[derive(Component)]
-struct MatchSettingsButton;
-#[derive(Component)]
 struct QuitToMainMenuButton;
-
+#[derive(Component)]
+struct MatchSettingsButton;
 #[derive(Component)]
 pub struct LobbyClientPlugin;
 
+#[derive(Component)]
+struct LobbyUi;
+
+/// Struct that contains configuration settings and the serverLobby struct. This is used to display
+/// the lobby and in game scenes as well as update and sync with/to the lobby server
 #[derive(Resource, Default)]
 pub struct LocalLobbyConfiguration {
     pub local_lobby: Option<ServerLobby>,
@@ -44,9 +47,6 @@ pub struct LocalLobbyConfiguration {
     pub last_synced_time: DateTime<Local>,
     pub hosted_locally: bool,
 }
-
-#[derive(Component)]
-pub struct LobbyUi;
 
 impl Plugin for LobbyClientPlugin {
     fn build(&self, app: &mut App) {
@@ -63,7 +63,7 @@ impl Plugin for LobbyClientPlugin {
 
 impl LobbyClientPlugin {
     /// If the last synced time is greater than the sync time minutes ago
-    /// resync the local lobby
+    /// resync the local lobby to the `LocalLobbyConfiguration`
     fn sync_server_lobby(
         mut local_lobby: ResMut<LocalLobbyConfiguration>,
         server_lobby: Res<ServerLobby>,
@@ -76,11 +76,10 @@ impl LobbyClientPlugin {
         let should_sync = sync_offset_met || local_lobby.synced_server_lobby.is_none();
         if !should_sync {
             return;
+        } else {
+            info!("server sync conditions me");
         }
-        else {
-            info!("server sync conditions met");
-        }
-       
+
         let mut synced = false;
         if local_lobby.hosted_locally {
             if server_state.get() == &ServerState::Started {
@@ -113,12 +112,16 @@ impl LobbyClientPlugin {
         }
     }
 
-    //TODO: need to actually get this sync done, return default lobby for now
+    /// sends a request to the game server and retrieves the server's configured state to ensure all
+    /// is properly synced between server and client
     fn get_server_lobby() -> Result<ServerLobby, String> {
+        //TODO: need to actually implement the retrieval of the server lobby configuration via
+        //actual network magic
         let default_lobby = ServerLobby::default();
         Ok(default_lobby)
     }
 
+    /// Reads the current value of the `SceneState` and toggles/despawns the lobby accordingly
     fn display_toggle_on_state_update(
         mut commands: Commands,
         interface_state: ResMut<State<SceneState>>,
@@ -171,6 +174,8 @@ impl LobbyClientPlugin {
                     LobbyUi,
             ))
             .with_children(|parent| {
+
+
                 parent.spawn((
                         ActionBucket1Button,
                         spawn_button("Action Bucket 1"),
@@ -200,9 +205,22 @@ impl LobbyClientPlugin {
                         Name::new("ActionBucket4"),
                         spawn_button("Action Bucket 4"),
                         observe(|_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
+                            //TODO: should really find a better way to not have to call this every
+                            //time but lifetimes get borked without borrowing or doing this
+                            //smarter/caching in some way
+                            let fighter_data = get_fighter_list();
                             info!("action bucket 4 selected");
-
-
+                            //TODO: need to figure out how to do get the port and fighter selected
+                            if let Some(fighter) = fighter_data.get(&4i16) {
+                                let player_port = PlayerPort::One;
+                                player_change_message_writer.write(PlayerCharacterChangeMessage {
+                                    player_port,
+                                    fighter: *fighter,
+                                });
+                            }
+                            else {
+                                error!("Could not send player change character message");
+                            }
                         }),
                 ));
 

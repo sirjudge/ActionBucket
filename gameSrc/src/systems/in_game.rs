@@ -154,6 +154,8 @@ impl InGamePlugin {
         }
     }
 
+    /// Initializes the Fight resource and spawns in currenly added player's in the port mapping
+    /// along with their given fighter
     fn initialize_match(
         mut fight_resource: ResMut<FightResource>,
         asset_server: Res<AssetServer>,
@@ -166,16 +168,17 @@ impl InGamePlugin {
 
         // initialize and spawn in each player's fighters
         for player in lobby.port_player_map.iter() {
-            match player.1 {
+            match player.1.clone() {
                 None => (),
-                Some(player) => match player.selected_fighter {
+                Some(mut player) => match player.selected_fighter {
                     None => {
                         warn!(
                             "Player currently loaded in has no selected fighter:{:?}, defaulting to random instead",
                             player
                         );
-                        //TODO: need to spawn random fighter
-                        // fight_resource.spawn_queue.push_back(value);
+
+                        let random_fighter = fight_resource.get_random_fighter_from_list();
+                        let _ = player.selected_fighter.insert(random_fighter);
                     }
                     Some(fighter) => {
                         info!(
