@@ -1,14 +1,11 @@
 use crate::{
     game::{
-        fighter::Fighter,
-        fighter_data_loader::{get_fighter_data_from_toml, load_fighter_data_to_string},
-        state::GameState,
-    },
-    infra::rngeesus,
-    lobby::lobby_resource::ServerLobby,
+        fighter::Fighter, fighter_data_loader::{get_fighter_data_from_toml, get_fighter_list, load_fighter_data_string}, state::GameState,
+    }, infra::rngeesus, lobby::lobby_resource::ServerLobby,
 };
 use bevy::prelude::*;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{VecDeque};
+use bevy::platform::collections::HashMap;
 
 #[derive(Component)]
 pub struct InGamePlugin;
@@ -164,47 +161,7 @@ impl InGamePlugin {
     ) {
         //Initialize fighter list for which to spawn fighters in from
         if fight_resource.fighter_list.is_empty() {
-            match load_fighter_data_to_string(asset_server) {
-                Ok(toml_string) => {
-                    //TODO: Should eventually  load this smarter
-                    // since we don't need every single fighter but hardcoding loading 4 buckets in
-                    // is fine for now
-                    let fighter_data = get_fighter_data_from_toml(&toml_string);
-                    match fighter_data {
-                        Ok(data) => {
-                            let bucket_1_id = data.action_bucket1.character_id;
-                            let bucket_1 = Fighter {
-                                fighter_stats: data.action_bucket1,
-                            };
-                            fight_resource.fighter_list.insert(bucket_1_id, bucket_1);
-
-                            let bucket_2_id = data.action_bucket2.character_id;
-                            let bucket_2 = Fighter {
-                                fighter_stats: data.action_bucket2,
-                            };
-                            fight_resource.fighter_list.insert(bucket_2_id, bucket_2);
-
-                            let bucket_3_id = data.action_bucket3.character_id;
-                            let bucket_3 = Fighter {
-                                fighter_stats: data.action_bucket3,
-                            };
-                            fight_resource.fighter_list.insert(bucket_3_id, bucket_3);
-
-                            let bucket_4_id = data.action_bucket4.character_id;
-                            let bucket_4 = Fighter {
-                                fighter_stats: data.action_bucket4,
-                            };
-                            fight_resource.fighter_list.insert(bucket_4_id, bucket_4);
-                        }
-                        Err(_) => {
-                            error!("Error loading fight resource");
-                        }
-                    }
-                }
-                Err(_) => {
-                    error!("Could not load fighter toml to a string");
-                }
-            }
+            fight_resource.fighter_list = get_fighter_list();
         }
 
         // initialize and spawn in each player's fighters

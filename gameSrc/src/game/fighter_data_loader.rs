@@ -1,8 +1,8 @@
-use crate::game::fighter::FighterStats;
+use crate::game::fighter::{Fighter, FighterStats};
+use bevy::platform::collections::HashMap;
+use bevy::prelude::*;
 use std::error::Error;
 use std::io;
-use bevy::prelude::*;
-
 
 pub const FIGHTER_TOML_STRING: &str = r#"
 [action_bucket1]
@@ -39,7 +39,7 @@ base_speed_multiplier = 1
 
 "#;
 
-#[derive(Debug, serde::Deserialize,bevy::asset::Asset, bevy::reflect::TypePath)]
+#[derive(Debug, serde::Deserialize, bevy::asset::Asset, bevy::reflect::TypePath)]
 pub struct FighterData {
     pub action_bucket1: FighterStats,
     pub action_bucket2: FighterStats,
@@ -47,7 +47,7 @@ pub struct FighterData {
     pub action_bucket4: FighterStats,
 }
 
-pub fn load_fighter_data_to_string(_asset_server: Res<AssetServer>) -> Result<String, io::Error> {
+pub fn load_fighter_data_string() -> Result<String, io::Error> {
     //TODO: Bevy not letting me do this as easily as I thought. For some reason
     // there's no "bevy_thing.extract_text_from_file()
     // let toml_text: Handle<bevy = asset_server.load("data/fighter_list.toml");
@@ -67,14 +67,55 @@ pub fn load_fighter_data_to_string(_asset_server: Res<AssetServer>) -> Result<St
 
 pub fn get_fighter_data_from_toml(toml_string: &str) -> Result<FighterData, Box<dyn Error>> {
     match toml::from_str::<FighterData>(toml_string) {
-        Ok(fighter_data) => {
-            Ok(fighter_data)
-        }
+        Ok(fighter_data) => Ok(fighter_data),
         Err(error) => {
-            error!("Error ocurred parsing given toml_string:{:?}", error);
+            error!("Error occurred parsing given toml_string:{:?}", error);
             Err(Box::new(error))
         }
     }
+}
+
+pub fn get_fighter_data() -> FighterData {
+    if let Ok(fighter_data_string) = load_fighter_data_string() {
+        if let Ok(fighter_data) = get_fighter_data_from_toml(&fighter_data_string) {
+            fighter_data
+        } else {
+            panic!("Could not extract fighter data from toml string");
+        }
+    } else {
+        panic!("Could not extract fighter data string");
+    }
+}
+
+pub fn get_fighter_list() -> HashMap<i16, Fighter>{
+    let data = get_fighter_data();
+    let mut fighter_list: HashMap<i16, Fighter> = HashMap::new();
+    
+    let bucket_1_id = data.action_bucket1.character_id;
+    let bucket_1 = Fighter {
+        fighter_stats: data.action_bucket1,
+    };
+    fighter_list.insert(bucket_1_id, bucket_1);
+
+    let bucket_2_id = data.action_bucket2.character_id;
+    let bucket_2 = Fighter {
+        fighter_stats: data.action_bucket2,
+    };
+    fighter_list.insert(bucket_2_id, bucket_2);
+
+    let bucket_3_id = data.action_bucket3.character_id;
+    let bucket_3 = Fighter {
+        fighter_stats: data.action_bucket3,
+    };
+   fighter_list.insert(bucket_3_id, bucket_3);
+
+    let bucket_4_id = data.action_bucket4.character_id;
+    let bucket_4 = Fighter {
+        fighter_stats: data.action_bucket4,
+    };
+   fighter_list.insert(bucket_4_id, bucket_4);
+   
+   fighter_list
 }
 
 #[cfg(test)]
@@ -82,11 +123,11 @@ mod test {
     use super::*;
 
     #[test]
-    fn hardcoded_toml_string_parses_successfully(){
+    fn hardcoded_toml_string_parses_successfully() {
         let fighter_data = get_fighter_data_from_toml(FIGHTER_TOML_STRING);
         match fighter_data {
             Ok(_) => (),
-            Err(error) =>{
+            Err(error) => {
                 panic!("Hardocded data should have parsed but did not:{:?}", error);
             }
         }
