@@ -1,12 +1,13 @@
 use crate::game::fighter_data_loader::get_fighter_list;
 use crate::lobby::port::PlayerPort;
-use crate::systems::lobby_server::ServerState;
 use crate::{
     SceneState,
     lobby::{lobby_resource::ServerLobby, player::PlayerConnectionType},
     systems::{
         SceneSwapMessage,
-        lobby_server::{ConnectionAction, PlayerCharacterChangeMessage, PlayerConnectionMessage},
+        server::{
+            ConnectionAction, PlayerCharacterChangeMessage, PlayerConnectionMessage, ServerState,
+        },
     },
     ui::components::spawn_button,
 };
@@ -175,52 +176,58 @@ impl LobbyClientPlugin {
             ))
             .with_children(|parent| {
 
+                let fighter_data = get_fighter_list();
+                let action_bucket_1 = fighter_data[&1i16];
+                let action_bucket_2 = fighter_data[&2i16];
+                let action_bucket_3 = fighter_data[&3i16];
+                let action_bucket_4 = fighter_data[&4i16];
 
                 parent.spawn((
                         ActionBucket1Button,
                         spawn_button("Action Bucket 1"),
                         Name::new("ActionBucket1"),
-                        observe(|_activate: On<Activate>, mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage> | {
+                        observe(move |_activate: On<Activate>, mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage> | {
                             info!("action bucket 1 selected");
+                            player_change_message_writer.write(PlayerCharacterChangeMessage {
+                                player_port: PlayerPort::One,
+                                fighter: action_bucket_1,
+                            });
                         }),
                 ));
                 parent.spawn((
                         ActionBucket2Button,
                         spawn_button("Action Bucket 2"),
                         Name::new("ActionBucket2"),
-                        observe(|_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
+                        observe(move |_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                             info!("action bucket 2 selected");
+                            player_change_message_writer.write(PlayerCharacterChangeMessage {
+                                player_port: PlayerPort::One,
+                                fighter: action_bucket_2,
+                            });
                         }),
                 ));
                 parent.spawn((
                         ActionBucket3Button,
                         Name::new("ActionBucket3"),
                         spawn_button("Action Bucket 3"),
-                        observe(|_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
+                        observe(move |_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                             info!("action bucket 3 selected");
+                            player_change_message_writer.write(PlayerCharacterChangeMessage {
+                                player_port: PlayerPort::One,
+                                fighter: action_bucket_3,
+                            });
                         }),
                 ));
                 parent.spawn((
                         ActionBucket4Button,
                         Name::new("ActionBucket4"),
                         spawn_button("Action Bucket 4"),
-                        observe(|_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
-                            //TODO: should really find a better way to not have to call this every
-                            //time but lifetimes get borked without borrowing or doing this
-                            //smarter/caching in some way
-                            let fighter_data = get_fighter_list();
+                        observe(move |_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                             info!("action bucket 4 selected");
-                            //TODO: need to figure out how to do get the port and fighter selected
-                            if let Some(fighter) = fighter_data.get(&4i16) {
-                                let player_port = PlayerPort::One;
-                                player_change_message_writer.write(PlayerCharacterChangeMessage {
-                                    player_port,
-                                    fighter: *fighter,
-                                });
-                            }
-                            else {
-                                error!("Could not send player change character message");
-                            }
+                            player_change_message_writer.write(PlayerCharacterChangeMessage {
+                                player_port: PlayerPort::One,
+                                fighter: action_bucket_4,
+                            });
                         }),
                 ));
 

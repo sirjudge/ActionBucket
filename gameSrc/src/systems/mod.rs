@@ -1,5 +1,15 @@
 use crate::{
-    SceneState, game::state::GameState, lobby::player::{Player, PlayerConnectionType}, systems::{in_game::InGamePlugin, lobby_client::LobbyClientPlugin, lobby_server::{ConnectionAction, PlayerConnectionMessage, ServerAction, ServerStateMessage}, main_menu::MainMenuPlugin},
+    SceneState,
+    game::state::GameState,
+    lobby::player::{Player, PlayerConnectionType},
+    systems::{
+        in_game::InGamePlugin,
+        lobby_client::LobbyClientPlugin,
+        server::{
+            ConnectionAction, PlayerConnectionMessage, ServerAction, ServerStateMessage,
+        },
+        main_menu::MainMenuPlugin,
+    },
 };
 use bevy::prelude::*;
 
@@ -8,7 +18,7 @@ pub mod in_game;
 pub mod lobby_client;
 pub mod main_menu;
 pub mod palette;
-pub mod lobby_server;
+pub mod server;
 
 #[derive(Message)]
 pub struct SceneSwapMessage {
@@ -44,7 +54,7 @@ fn swap_message_reader(
     in_game_query: Query<&InGamePlugin>,
     mut commands: Commands,
     mut server_state_message_writer: MessageWriter<ServerStateMessage>,
-    mut player_connection_message_writer: MessageWriter<PlayerConnectionMessage>
+    mut player_connection_message_writer: MessageWriter<PlayerConnectionMessage>,
 ) {
     for message in message_reader.read() {
         // if we have the same states don't swap
@@ -74,17 +84,17 @@ fn swap_message_reader(
             SceneState::CreateLobby => {
                 info!("Creating lobby. . .beep boop. . .");
                 // set the server action state to start
-                server_state_message_writer.write(ServerStateMessage { 
-                   server_action: ServerAction::Start 
+                server_state_message_writer.write(ServerStateMessage {
+                    server_action: ServerAction::Start,
                 });
 
                 // send message to connect the current local player
                 player_connection_message_writer.write(PlayerConnectionMessage {
-                    player : Player::default(),
+                    player: Player::default(),
                     connection_action: ConnectionAction::Connect,
-                    connection_type: PlayerConnectionType::Local
+                    connection_type: PlayerConnectionType::Local,
                 });
-               
+
                 //TODO: Need to connect the current player to the server as well
                 //TODO: maybe do some kind of wait until spawning finishes? not sure
                 next_scene_state.set(SceneState::InLobby);

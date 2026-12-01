@@ -4,7 +4,7 @@ use crate::{
     game::state::{GameState, SceneState},
     systems::{
         MenuSwapPlugin, debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyClientPlugin,
-        lobby_server::ServerPlugin, main_menu::MainMenuPlugin,
+        server::ServerPlugin, main_menu::MainMenuPlugin,
     },
 };
 

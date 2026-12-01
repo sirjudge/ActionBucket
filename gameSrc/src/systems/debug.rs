@@ -1,4 +1,6 @@
-use crate::{GameState, SceneState, lobby::lobby_resource::ServerLobby, systems::lobby_server::ServerState};
+use crate::{
+    GameState, SceneState, lobby::lobby_resource::ServerLobby, systems::server::ServerState,
+};
 use bevy::{
     app::Plugin,
     diagnostic::LogDiagnosticsPlugin,
@@ -13,7 +15,10 @@ use bevy::{
 pub struct ServerInfoUi;
 
 #[derive(Component)]
-pub struct LobbyInfoUi;
+pub struct ServerLobbyInfoUi;
+
+#[derive(Component)]
+pub struct LocalLobbyInfoUi;
 
 #[derive(Component)]
 pub struct GameStateTextValue;
@@ -101,8 +106,36 @@ impl DebugPlugin {
                         },
                         DebugUi,
                         children![
-                            (Text::new("Lobby Info"), TextFont::from_font_size(15.0)),
-                            (LobbyInfoUi, Text::new("--"), TextFont::from_font_size(15.0)),
+                            (Text::new("Server Info"), TextFont::from_font_size(15.0)),
+                            (
+                                ServerLobbyInfoUi,
+                                Text::new("--"),
+                                TextFont::from_font_size(15.0)
+                            ),
+                        ],
+                    ));
+
+                    commands.spawn((
+                        Node {
+                            justify_content: JustifyContent::Start,
+                            flex_direction: FlexDirection::Column,
+                            top: percent(10),
+                            left: percent(10),
+                            position_type: PositionType::Absolute,
+                            max_width: percent(25),
+                            ..default()
+                        },
+                        DebugUi,
+                        children![
+                            (
+                                Text::new("Local Lobby Info"),
+                                TextFont::from_font_size(15.0)
+                            ),
+                            (
+                                LocalLobbyInfoUi,
+                                Text::new("--"),
+                                TextFont::from_font_size(15.0)
+                            ),
                         ],
                     ));
 
@@ -135,16 +168,23 @@ impl DebugPlugin {
     }
 
     fn debug_lobby_update(
-        lobby: Res<ServerLobby>,
-        mut lobby_text_query: Single<&mut Text, With<LobbyInfoUi>>,
+        server_lobby: Res<ServerLobby>,
+        mut server_info_query: Single<&mut Text, (With<ServerLobbyInfoUi>, Without<LocalLobbyInfoUi>)>,
+        mut local_lobby_text_query: Single<&mut Text, (With<LocalLobbyInfoUi>, Without<ServerLobbyInfoUi>)>,
     ) {
-        if lobby_text_query.is_empty() {
-            warn!("could not find lobby text to update for debug ui");
-            return;
+        if server_info_query.is_empty() {
+            error!("could not find lobby text to update for debug ui");
+        } else {
+            let lobby_text_string = format!("{:?}", server_lobby);
+            server_info_query.0 = lobby_text_string;
         }
 
-        let lobby_text_string = format!("{:?}", lobby);
-        lobby_text_query.0 = lobby_text_string;
+        if local_lobby_text_query.is_empty() {
+            error!("could not find lobby text to update for debug ui");
+        } else {
+            let lobby_text_string = format!("{:?}", server_lobby);
+            local_lobby_text_query.0 = lobby_text_string;
+        }
     }
 
     fn debug_ui_update(
@@ -159,11 +199,15 @@ impl DebugPlugin {
             (With<SceneStateTextValue>, Without<GameStateTextValue>),
         >,
     ) {
-        if !game_state_text_query.is_empty() {
+        if game_state_text_query.is_empty() {
+            error!("Could not find game state query in ui debug menu");
+        } else {
             game_state_text_query.0 = format!("{:?}", game_state.get());
         }
 
-        if !scene_state_text_query.is_empty() {
+        if scene_state_text_query.is_empty() {
+            error!("scene state text query is empty");
+        } else {
             scene_state_text_query.0 = format!("{:?}", scene_state.get());
         }
     }
@@ -173,7 +217,7 @@ impl DebugPlugin {
         mut server_info_ui_query: Single<&mut Text, With<ServerInfoUi>>,
     ) {
         if server_info_ui_query.is_empty() {
-            warn!("could not find server_info_ui_query");
+            panic!("could not find component from server_info_ui_query");
         }
 
         server_info_ui_query.0 = format!("Server State:{:?}", current_server_state.get());
