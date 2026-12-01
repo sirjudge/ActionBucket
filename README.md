@@ -11,8 +11,8 @@ Using the 0rwx framework this repository is build using read only access where t
 
 # Building
 ## Prerequisites
-Rust
-more information can be found at [https://rust-lang.org/tools/install/](https://rust-lang.org/tools/install/)
+To install rust on linux or unix based systems use the command below. For other system types please see [rust-lang.org](https://rust-lang.org/tools/install/](https://rust-lang.org/tools/install/) for more information.
+
 If on Linux or Unix type system
 ```shell
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
