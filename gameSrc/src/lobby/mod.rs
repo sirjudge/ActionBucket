@@ -1,2 +1,4 @@
-pub mod game_lobby;
-pub mod state;
+pub mod lobby_resource;
+pub mod player;
+pub mod port;
+pub mod input;

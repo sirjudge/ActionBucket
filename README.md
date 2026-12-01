@@ -1,2 +1,24 @@
 # Description
-2d fighting platformer built for my friends to have ha ha silly fun time
+2d platform fighter built with express permission of my friend ActionBucket for his likeness
+
+# AI Disclosure
+
+Using the 0rwx framework this repository is build using read only access where there is some AI usage to fix harder to resolve compiler/borrow checker logic but is not used to build out actual code beyond that. See the following website and YouTube video from No Boilerplate that explains this Disclosure in more full details.
+[https://0rwx.com/](https://0rwx.com/)
+[https://www.youtube.com/watch?v=E6-1u_savRs](https://www.youtube.com/watch?v=E6-1u_savRs)
+
+# Building
+## Prerequisites
+Rust
+more information can be found at [https://rust-lang.org/tools/install/](https://rust-lang.org/tools/install/)
+If on Linux or Unix type system
+```shell
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+## Project Building
+```shell
+cd gameSrc
+cargo build
+```
+

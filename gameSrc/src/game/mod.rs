@@ -1,4 +1,4 @@
 pub mod fighter;
-pub mod player;
 pub mod state;
+pub mod  fighter_data_loader;
 
