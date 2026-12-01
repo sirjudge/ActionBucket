@@ -16,3 +16,13 @@ Today's task was finishing the implementation of adding and disconnecting a play
 Still a bit up in the air about how to best go about handling player vs CPU but moved that decision out of Fighter and onto Player struct for now. 
 
 Additionally, worked on getting unit tests started for game_lobby and player as well as starting to increase test coverage on the fighter struct.
+
+## 11/30/2026 6:59:20 pm EST 
+Finished the refactored logic for separating the game lobby and the game client + updated the game player/fighter spawning. Although remote joining isn't implemented yet this marks a pretty huge milestone for supporting locally joined players. 
+
+There's still work to be done in order to distinguish different local players within the local game client to handle input differently but the base logic being complete will make this a lot easier to implement now. 
+
+Additionally started cooking up some additional sprites and thinking about how the various fighter moves should be implemented. This is probably a good excuse to take a walk down Rust traits and Rust inheritance to have a set of methods that the fighter classes can implement to have their own unique versions of moves like "down b" or "side b" and so on. 
+
+Exciting work to be done!
+
