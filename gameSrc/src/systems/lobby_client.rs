@@ -2,7 +2,7 @@ use crate::game::fighter_data_loader::get_fighter_list;
 use crate::lobby::port::PlayerPort;
 use crate::{
     SceneState,
-    lobby::{lobby_resource::ServerLobby, player::PlayerConnectionType},
+    lobby::{lobby_resource::ServerResource, player::PlayerConnectionType},
     systems::{
         SceneSwapMessage,
         server::{
@@ -43,8 +43,8 @@ struct LobbyUi;
 /// the lobby and in game scenes as well as update and sync with/to the lobby server
 #[derive(Resource, Default)]
 pub struct LocalLobbyConfiguration {
-    pub local_lobby: Option<ServerLobby>,
-    pub synced_server_lobby: Option<ServerLobby>,
+    pub local_lobby: Option<ServerResource>,
+    pub synced_server_lobby: Option<ServerResource>,
     pub last_synced_time: DateTime<Local>,
     pub hosted_locally: bool,
 }
@@ -67,7 +67,7 @@ impl LobbyClientPlugin {
     /// resync the local lobby to the `LocalLobbyConfiguration`
     fn sync_server_lobby(
         mut local_lobby: ResMut<LocalLobbyConfiguration>,
-        server_lobby: Res<ServerLobby>,
+        server_lobby: Res<ServerResource>,
         server_state: Res<State<ServerState>>,
     ) {
         let sync_offset = Local::now() - TimeDelta::seconds(15);
@@ -115,10 +115,10 @@ impl LobbyClientPlugin {
 
     /// sends a request to the game server and retrieves the server's configured state to ensure all
     /// is properly synced between server and client
-    fn get_server_lobby() -> Result<ServerLobby, String> {
+    fn get_server_lobby() -> Result<ServerResource, String> {
         //TODO: need to actually implement the retrieval of the server lobby configuration via
         //actual network magic
-        let default_lobby = ServerLobby::default();
+        let default_lobby = ServerResource::default();
         Ok(default_lobby)
     }
 
@@ -273,7 +273,7 @@ impl LobbyClientPlugin {
                                 _activate: On<Activate>,
                                 mut scene_swap_message_writer: MessageWriter<SceneSwapMessage>,
                                 mut player_connection_message_writer: MessageWriter<PlayerConnectionMessage>,
-                                lobby: Res<ServerLobby>
+                                lobby: Res<ServerResource>
                                 | {
                                     info!("quit to menu button pushed");
 
@@ -309,3 +309,5 @@ mod lobby_client_tests {
         assert!(lobby_config.synced_server_lobby.is_none());
     }
 }
+
+

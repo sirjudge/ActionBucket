@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use std::error::Error;
 use std::io;
 
+#[cfg(test)]
 pub const FIGHTER_TOML_STRING: &str = r#"
 [action_bucket1]
 character_id = 1
@@ -48,21 +49,28 @@ pub struct FighterData {
 }
 
 pub fn load_fighter_data_string() -> Result<String, io::Error> {
-    //TODO: Bevy not letting me do this as easily as I thought. For some reason
-    // there's no "bevy_thing.extract_text_from_file()
-    // let toml_text: Handle<bevy = asset_server.load("data/fighter_list.toml");
-    // let content = fs::read_to_string("data/fighter_list.toml");
-    // match content {
-    //     Ok(toml_string) => {
-    //         Ok(toml_string)
-    //     }
-    //     Err(error) => {
-    //         error!("Error occurred trying to extract fighter_list.toml:{:?}", error);
-    //         Err(error)
-    //     }
-    // }
+    // `asset_server.load(...)` returns a `Handle<T>`, not the file contents, and
+    // loading happens asynchronously. This function is synchronous, so it has to
+    // read the file directly with `std::fs`.
     //
-    Ok(FIGHTER_TOML_STRING.to_string())
+    // Bevy asset paths are relative to the `assets/` directory, but `std::fs`
+    // paths are relative to the process working directory. Anchor the path to
+    // the crate root so this works no matter where the game is launched from.
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/assets/data/fighter_list.toml"
+    );
+
+    match std::fs::read_to_string(path) {
+        Ok(toml_string) => Ok(toml_string),
+        Err(error) => {
+            error!(
+                "Error occurred trying to read fighter_list.toml at {}: {:?}",
+                path, error
+            );
+            Err(error)
+        }
+    }
 }
 
 pub fn get_fighter_data_from_toml(toml_string: &str) -> Result<FighterData, Box<dyn Error>> {
@@ -121,6 +129,17 @@ pub fn get_fighter_list() -> HashMap<i16, Fighter>{
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn bundled_toml_file_loads_and_parses_successfully() {
+        let toml_string = load_fighter_data_string()
+            .expect("assets/data/fighter_list.toml should be readable");
+        let fighter_data = get_fighter_data_from_toml(&toml_string)
+            .expect("assets/data/fighter_list.toml should contain valid fighter data");
+
+        assert_eq!(fighter_data.action_bucket1.character_id, 1);
+        assert_eq!(fighter_data.action_bucket4.character_id, 4);
+    }
 
     #[test]
     fn hardcoded_toml_string_parses_successfully() {

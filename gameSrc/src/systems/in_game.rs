@@ -1,7 +1,7 @@
 use crate::{
     game::{
         fighter::Fighter, fighter_data_loader::{get_fighter_data_from_toml, get_fighter_list, load_fighter_data_string}, state::GameState,
-    }, infra::rngeesus, lobby::lobby_resource::ServerLobby,
+    }, infra::rngeesus, lobby::lobby_resource::ServerResource,
 };
 use bevy::prelude::*;
 use std::collections::{VecDeque};
@@ -125,7 +125,7 @@ impl InGamePlugin {
         mut next_match_state: ResMut<NextState<MatchState>>,
         fight_resource: ResMut<FightResource>,
         asset_server: Res<AssetServer>,
-        lobby: ResMut<ServerLobby>,
+        lobby: ResMut<ServerResource>,
     ) {
         match game_state.get() {
             &GameState::MatchStarting => {
@@ -159,7 +159,7 @@ impl InGamePlugin {
     fn initialize_match(
         mut fight_resource: ResMut<FightResource>,
         asset_server: Res<AssetServer>,
-        lobby: ResMut<ServerLobby>,
+        lobby: ResMut<ServerResource>,
     ) {
         //Initialize fighter list for which to spawn fighters in from
         if fight_resource.fighter_list.is_empty() {

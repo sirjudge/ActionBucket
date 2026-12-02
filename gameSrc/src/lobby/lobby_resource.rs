@@ -23,7 +23,7 @@ pub enum MatchEndConditionType {
 }
 
 #[derive(Resource, Clone, Debug)]
-pub struct ServerLobby {
+pub struct ServerResource {
     pub total_players_allowed_in_lobby: i8,
     pub total_players_allowed_in_game: i8,
     pub game_type: MatchEndConditionType,
@@ -39,7 +39,7 @@ pub struct ServerLobby {
     pub lobby_password: Option<String>,
 }
 
-impl Display for ServerLobby {
+impl Display for ServerResource {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let connection_limit_string = format!(
             "lobby player cap: {} game player cap:{} ",
@@ -75,11 +75,11 @@ impl Display for ServerLobby {
     }
 }
 
-impl ServerLobby {
+impl ServerResource {
     ///NOTE: This default setting is always assuming the first player
     ///will ALWAYS be in port 1. If this changes this should be re-examined
     pub(crate) fn default() -> Self {
-        let mut return_lobby = ServerLobby {
+        let mut return_lobby = ServerResource {
             total_players_allowed_in_lobby: MAX_PLAYERS_IN_LOBBY,
             total_players_allowed_in_game: MAX_PLAYERS_IN_GAME,
             game_type: MatchEndConditionType::Lives,
@@ -279,7 +279,7 @@ mod game_lobby_struct_test {
 
     #[test]
     fn lobby_default_init() {
-        let lobby = ServerLobby::default();
+        let lobby = ServerResource::default();
         assert_eq!(
             lobby.total_players_allowed_in_game, MAX_PLAYERS_IN_GAME,
             "expected total players in game to equal MAX_PLAYERS_IN_GAME but was {:?} instead",
@@ -304,7 +304,7 @@ mod game_lobby_struct_test {
 
     #[test]
     fn lobby_initialization_method_successfully_inits_ports_with_no_players() {
-        let lobby = ServerLobby::default();
+        let lobby = ServerResource::default();
         //TODO: this is failing...why??
         assert!(
             !lobby.port_player_map.is_empty(),
@@ -325,7 +325,7 @@ mod game_lobby_struct_test {
 
     #[test]
     fn find_first_available_port() {
-        let mut lobby = ServerLobby::default();
+        let mut lobby = ServerResource::default();
         match lobby.find_first_available_port() {
             Some(port) => {
                 assert_eq!(
@@ -343,7 +343,7 @@ mod game_lobby_struct_test {
 
     #[test]
     fn lobby_format_method_runs_without_error() {
-        let lobby = ServerLobby::default();
+        let lobby = ServerResource::default();
         let lobby_string = format!("{:?}", lobby);
         assert!(
             !lobby_string.is_empty(),
@@ -354,7 +354,7 @@ mod game_lobby_struct_test {
     #[test]
     fn add_local_player_to_empty_list_sets_first_port() {
         // initialize lobby
-        let mut lobby = ServerLobby::default();
+        let mut lobby = ServerResource::default();
 
         // add player to lobby as local connection
         let player = Player::default();
@@ -392,7 +392,7 @@ mod game_lobby_struct_test {
 
     #[test]
     fn password_spawns_empty_and_sets_successfully() {
-        let mut lobby = ServerLobby::default();
+        let mut lobby = ServerResource::default();
         assert!(lobby.lobby_password.is_none());
         lobby.update_password("test string");
         if let Some(password) = lobby.lobby_password {

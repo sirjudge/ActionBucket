@@ -1,5 +1,5 @@
 use crate::{
-    GameState, SceneState, lobby::lobby_resource::ServerLobby, systems::server::ServerState,
+    GameState, SceneState, lobby::lobby_resource::ServerResource, systems::server::ServerState,
 };
 use bevy::{
     app::Plugin,
@@ -53,7 +53,7 @@ impl Plugin for DebugPlugin {
                 Self::toggle_debug_ui.run_if(state_changed::<DebugModeState>),
                 (
                     Self::debug_ui_update,
-                    Self::debug_lobby_update.run_if(resource_exists::<ServerLobby>),
+                    Self::debug_lobby_update.run_if(resource_exists::<ServerResource>),
                     Self::server_ui_update.run_if(in_state(ServerState::Started)),
                 )
                     .run_if(in_state(DebugModeState::On)),
@@ -168,7 +168,7 @@ impl DebugPlugin {
     }
 
     fn debug_lobby_update(
-        server_lobby: Res<ServerLobby>,
+        server_lobby: Res<ServerResource>,
         mut server_info_query: Single<&mut Text, (With<ServerLobbyInfoUi>, Without<LocalLobbyInfoUi>)>,
         mut local_lobby_text_query: Single<&mut Text, (With<LocalLobbyInfoUi>, Without<ServerLobbyInfoUi>)>,
     ) {
