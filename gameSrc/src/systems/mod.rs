@@ -5,18 +5,16 @@ use crate::{
     systems::{
         in_game::InGamePlugin,
         lobby_client::LobbyClientPlugin,
-        server::{
-            ConnectionAction, PlayerConnectionMessage, ServerAction, ServerStateMessage,
-        },
         main_menu::MainMenuPlugin,
+        server::server::{PlayerConnectionMessage, ServerAction, ServerStateMessage},
+        server::server_state::ConnectionAction,
     },
 };
 use bevy::prelude::*;
 
-
-pub mod inputs;
 pub mod debug;
 pub mod in_game;
+pub mod inputs;
 pub mod lobby_client;
 pub mod main_menu;
 pub mod palette;

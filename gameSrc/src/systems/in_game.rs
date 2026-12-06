@@ -1,11 +1,11 @@
 use crate::{
-    game::{
-        fighter::Fighter, fighter_data_loader::{get_fighter_data_from_toml, get_fighter_list, load_fighter_data_string}, state::GameState,
-    }, infra::rngeesus, lobby::server_resource::ServerResource,
+    game::{fighter::Fighter, fighter_data_loader::get_fighter_list, state::GameState},
+    infra::rngeesus,
+    lobby::server_resource::ServerResource,
 };
-use bevy::prelude::*;
-use std::collections::{VecDeque};
 use bevy::platform::collections::HashMap;
+use bevy::prelude::*;
+use std::collections::VecDeque;
 
 #[derive(Component)]
 pub struct InGamePlugin;
@@ -51,7 +51,7 @@ impl Plugin for InGamePlugin {
         })
         .insert_state(MatchState::Uninitialized);
 
-        app.add_systems(Update, Self::state_watcher);
+        app.add_systems(Update, Self::state_update);
         app.add_systems(
             Update,
             Self::spawn_queue.run_if(in_state(GameState::InMatch)),
@@ -118,13 +118,12 @@ impl InGamePlugin {
         vec3(rand_x, rand_y, 0.0)
     }
 
-    fn state_watcher(
+    fn state_update(
         game_state: Res<State<GameState>>,
         mut next_game_state: ResMut<NextState<GameState>>,
         match_state: Res<State<MatchState>>,
         mut next_match_state: ResMut<NextState<MatchState>>,
         fight_resource: ResMut<FightResource>,
-        asset_server: Res<AssetServer>,
         lobby: ResMut<ServerResource>,
     ) {
         match game_state.get() {
@@ -134,7 +133,7 @@ impl InGamePlugin {
                     MatchState::Uninitialized => {
                         //initialize
                         info!("starting match initialization");
-                        Self::initialize_match(fight_resource, asset_server, lobby);
+                        Self::initialize_match(fight_resource, lobby);
 
                         info!("completed match initialization, updating game states");
                         next_game_state.set(GameState::InMatch);
@@ -154,13 +153,9 @@ impl InGamePlugin {
         }
     }
 
-    /// Initializes the Fight resource and spawns in currenly added player's in the port mapping
+    /// Initializes the Fight resource and spawns in currently added player's in the port mapping
     /// along with their given fighter
-    fn initialize_match(
-        mut fight_resource: ResMut<FightResource>,
-        asset_server: Res<AssetServer>,
-        lobby: ResMut<ServerResource>,
-    ) {
+    fn initialize_match(mut fight_resource: ResMut<FightResource>, lobby: ResMut<ServerResource>) {
         //Initialize fighter list for which to spawn fighters in from
         if fight_resource.fighter_list.is_empty() {
             fight_resource.fighter_list = get_fighter_list();

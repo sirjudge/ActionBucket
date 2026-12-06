@@ -5,9 +5,8 @@ use crate::{
     lobby::{player::PlayerConnectionType, server_resource::ServerResource},
     systems::{
         SceneSwapMessage,
-        server::{
-            ConnectionAction, PlayerCharacterChangeMessage, PlayerConnectionMessage, ServerState,
-        },
+        server::server::{PlayerCharacterChangeMessage, PlayerConnectionMessage},
+        server::server_state::{ConnectionAction, ServerState},
     },
     ui::components::spawn_button,
 };

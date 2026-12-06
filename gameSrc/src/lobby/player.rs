@@ -1,7 +1,6 @@
 use crate::game::fighter::Fighter;
-use bevy::{asset::uuid::Uuid, log::error, state::state::States};
+use bevy::asset::uuid::Uuid;
 use std::fmt::Display;
-use strum_macros::EnumIter;
 
 #[derive(Default, Clone, Debug, Eq, PartialEq)]
 pub enum PlayerConnectionType {
@@ -30,8 +29,8 @@ impl Default for Player {
     fn default() -> Self {
         Self {
             selected_fighter: Default::default(),
-            player_connection_type: PlayerConnectionType::Unconnected, 
-            player_connection_id:None, 
+            player_connection_type: PlayerConnectionType::Unconnected,
+            player_connection_id: None,
             //TODO: Not sure what the best way to handle this
             //default is. Keep human for now and expand to cpu later maybe?
             player_type: PlayerType::Human,
@@ -76,10 +75,13 @@ mod player_tests {
     use super::*;
 
     #[test]
-    fn default_player_initializes(){
+    fn default_player_initializes() {
         let default_player = Player::default();
         assert!(default_player.selected_fighter.is_none());
-        assert_eq!(default_player.player_connection_type, PlayerConnectionType::Unconnected);
+        assert_eq!(
+            default_player.player_connection_type,
+            PlayerConnectionType::Unconnected
+        );
         assert!(default_player.player_connection_id.is_none());
     }
 }

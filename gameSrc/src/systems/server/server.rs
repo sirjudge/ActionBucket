@@ -1,17 +1,13 @@
 use crate::{
     game::{fighter::Fighter, state::UiState},
     lobby::{
-        server_resource::ServerResource,
         player::{Player, PlayerConnectionType},
-        port::PlayerPort
+        port::PlayerPort,
+        server_resource::ServerResource,
     },
+    systems::server::server_state::{ConnectionAction, ServerState},
 };
 use bevy::prelude::*;
-
-pub enum ConnectionAction {
-    Connect,
-    Disconnect,
-}
 
 #[derive(Message)]
 pub struct PlayerCharacterChangeMessage {
@@ -24,14 +20,6 @@ pub struct PlayerConnectionMessage {
     pub player: Player,
     pub connection_action: ConnectionAction,
     pub connection_type: PlayerConnectionType,
-}
-
-#[derive(States, Debug, Clone, Copy, Eq, PartialEq, Hash)]
-pub enum ServerState {
-    Starting,
-    Started,
-    Stopped,
-    Stopping,
 }
 
 #[derive(Message)]
