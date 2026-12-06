@@ -1,7 +1,7 @@
 use crate::{
-    game::{fighter::Fighter, state::SceneState},
+    game::{fighter::Fighter, state::UiState},
     lobby::{
-        lobby_resource::ServerResource,
+        server_resource::ServerResource,
         player::{Player, PlayerConnectionType},
         port::PlayerPort
     },
@@ -73,7 +73,7 @@ impl Plugin for ServerPlugin {
                 Self::player_connection_message_reader,
                 Self::player_character_change_reader,
             )
-                .run_if(in_state(SceneState::InLobby)),
+                .run_if(in_state(UiState::InLobby)),
         );
 
         app.add_systems(Update, Self::server_state_chagne_message_reader);

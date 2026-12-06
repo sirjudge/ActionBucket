@@ -1,5 +1,5 @@
 use crate::{
-    SceneState,
+    UiState,
     game::state::GameState,
     lobby::player::{Player, PlayerConnectionType},
     systems::{
@@ -13,6 +13,8 @@ use crate::{
 };
 use bevy::prelude::*;
 
+
+pub mod inputs;
 pub mod debug;
 pub mod in_game;
 pub mod lobby_client;
@@ -22,11 +24,11 @@ pub mod server;
 
 #[derive(Message)]
 pub struct SceneSwapMessage {
-    next_state: SceneState,
+    next_state: UiState,
 }
 
 impl SceneSwapMessage {
-    pub fn new(next_state: SceneState) -> Self {
+    pub fn new(next_state: UiState) -> Self {
         SceneSwapMessage { next_state }
     }
 }
@@ -46,8 +48,8 @@ impl Plugin for MenuSwapPlugin {
 // Keep blindly swapping as is for now
 fn swap_message_reader(
     mut message_reader: MessageReader<SceneSwapMessage>,
-    state: ResMut<State<SceneState>>,
-    mut next_scene_state: ResMut<NextState<SceneState>>,
+    state: ResMut<State<UiState>>,
+    mut next_scene_state: ResMut<NextState<UiState>>,
     mut next_game_state: ResMut<NextState<GameState>>,
     menu_query: Query<&MainMenuPlugin>,
     lobby_query: Query<&LobbyClientPlugin>,
@@ -67,13 +69,13 @@ fn swap_message_reader(
 
         // handle current state despawn
         match state.get() {
-            SceneState::MainMenu if menu_query.single().is_ok() => {
+            UiState::MainMenu if menu_query.single().is_ok() => {
                 commands.despawn_all::<With<MainMenuPlugin>>();
             }
-            SceneState::InLobby if lobby_query.single().is_ok() => {
+            UiState::InLobby if lobby_query.single().is_ok() => {
                 commands.despawn_all::<With<LobbyClientPlugin>>();
             }
-            SceneState::InGame if in_game_query.single().is_ok() => {
+            UiState::InGame if in_game_query.single().is_ok() => {
                 commands.despawn_all::<With<InGamePlugin>>();
             }
             _ => (),
@@ -81,7 +83,7 @@ fn swap_message_reader(
 
         // spawn new stuff
         match message.next_state {
-            SceneState::CreateLobby => {
+            UiState::CreateLobby => {
                 info!("Creating lobby. . .beep boop. . .");
                 // set the server action state to start
                 server_state_message_writer.write(ServerStateMessage {
@@ -97,13 +99,13 @@ fn swap_message_reader(
 
                 //TODO: Need to connect the current player to the server as well
                 //TODO: maybe do some kind of wait until spawning finishes? not sure
-                next_scene_state.set(SceneState::InLobby);
+                next_scene_state.set(UiState::InLobby);
                 next_game_state.set(GameState::Menu);
             }
-            SceneState::MainMenu => {
+            UiState::MainMenu => {
                 next_game_state.set(GameState::Menu);
             }
-            SceneState::InGame => {
+            UiState::InGame => {
                 next_game_state.set(GameState::MatchStarting);
             }
             _ => {

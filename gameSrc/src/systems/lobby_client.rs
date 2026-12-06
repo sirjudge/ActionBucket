@@ -1,8 +1,8 @@
 use crate::game::fighter_data_loader::get_fighter_list;
 use crate::lobby::port::PlayerPort;
 use crate::{
-    SceneState,
-    lobby::{lobby_resource::ServerResource, player::PlayerConnectionType},
+    UiState,
+    lobby::{player::PlayerConnectionType, server_resource::ServerResource},
     systems::{
         SceneSwapMessage,
         server::{
@@ -125,18 +125,18 @@ impl LobbyClientPlugin {
     /// Reads the current value of the `SceneState` and toggles/despawns the lobby accordingly
     fn display_toggle_on_state_update(
         mut commands: Commands,
-        interface_state: ResMut<State<SceneState>>,
+        interface_state: ResMut<State<UiState>>,
         lobby_query: Query<Entity, With<LobbyUi>>,
     ) {
         match lobby_query.single() {
             Ok(lobby_ui) => {
                 // lobby UI is already spawned and we're still in the
                 // same lobby state, no work required
-                if interface_state.get() == &SceneState::InLobby {
+                if interface_state.get() == &UiState::InLobby {
                     return;
                 }
 
-                if interface_state.get().ne(&SceneState::InLobby) {
+                if interface_state.get().ne(&UiState::InLobby) {
                     commands.entity(lobby_ui).despawn();
                     debug!("Successfully despawned lobby menu");
                 }
@@ -144,7 +144,7 @@ impl LobbyClientPlugin {
             Err(error) => {
                 // if we get an error extracting the menu and we're not supposed
                 // to be in the lobby menu then no work required
-                if interface_state.get().ne(&SceneState::InLobby) {
+                if interface_state.get().ne(&UiState::InLobby) {
                     return;
                 }
 
@@ -250,7 +250,7 @@ impl LobbyClientPlugin {
                             observe(|_activate: On<Activate>, mut message_writer: MessageWriter<SceneSwapMessage> | {
                                 info!("Start game button pushed");
                                 message_writer
-                                    .write(SceneSwapMessage { next_state: SceneState::InGame});
+                                    .write(SceneSwapMessage { next_state: UiState::InGame});
                                 }),
                     ));
 
@@ -261,7 +261,7 @@ impl LobbyClientPlugin {
                             observe(|_activate: On<Activate>, mut message_writer: MessageWriter<SceneSwapMessage> | {
                                 info!("settings button pushed");
                                 message_writer
-                                    .write(SceneSwapMessage { next_state: SceneState::Settings});
+                                    .write(SceneSwapMessage { next_state: UiState::Settings});
                                 }),
                     ));
 
@@ -289,7 +289,7 @@ impl LobbyClientPlugin {
                                         }
                                     }
 
-                                    scene_swap_message_writer.write(SceneSwapMessage {next_state:SceneState:: MainMenu});
+                                    scene_swap_message_writer.write(SceneSwapMessage {next_state:UiState:: MainMenu});
                                     //TODO: need to see if locally connected player port is also
                                     //hosting the lobby and quit the server accordingly 
                                 }),
@@ -305,9 +305,7 @@ mod lobby_client_tests {
 
     #[test]
     fn default_lobby_config_has_unsynced_lobby() {
-        let lobby_config = LocalLobbyConfiguration::default();
-        assert!(lobby_config.synced_server_lobby.is_none());
+        let lobby = LocalLobbyConfiguration::default();
+        assert!(lobby.synced_server_lobby.is_none());
     }
 }
-
-

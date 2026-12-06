@@ -1,5 +1,5 @@
 use crate::{
-    GameState, SceneState, lobby::lobby_resource::ServerResource, systems::server::ServerState,
+    GameState, UiState, lobby::server_resource::ServerResource, systems::server::ServerState,
 };
 use bevy::{
     app::Plugin,
@@ -189,7 +189,7 @@ impl DebugPlugin {
 
     fn debug_ui_update(
         game_state: Res<State<GameState>>,
-        scene_state: Res<State<SceneState>>,
+        scene_state: Res<State<UiState>>,
         mut game_state_text_query: Single<
             &mut Text,
             (With<GameStateTextValue>, Without<SceneStateTextValue>),

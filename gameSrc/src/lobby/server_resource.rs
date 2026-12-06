@@ -221,7 +221,6 @@ impl ServerResource {
     /// If the current player port map is empty (ie. not initialized already), loop over the max
     /// players in the lobby
     fn initialize_port_mapping(&mut self) {
-        //TODO: Need to add a unit test for this case
         if !self.port_player_map.is_empty() {
             error!("Port mapping table is already initialized and is non-empty, returning early");
             return;
@@ -305,7 +304,6 @@ mod game_lobby_struct_test {
     #[test]
     fn lobby_initialization_method_successfully_inits_ports_with_no_players() {
         let lobby = ServerResource::default();
-        //TODO: this is failing...why??
         assert!(
             !lobby.port_player_map.is_empty(),
             "expected player port map to be initialized but was empty instead"
@@ -399,19 +397,4 @@ mod game_lobby_struct_test {
             assert_eq!(password, "test string");
         }
     }
-
-    //TODO: need to add the following unit tests
-
-    //adding player to full lobby
-
-    //adding player to uninitialized player list
-
-    //disconnecting player with ID not in player list
-
-    //disconnecting player with ID in player list
-
-    //disconnecting player by port
-
-    // trying to initialize_port_mapping when already initialized returns in no error and also ends
-    // early without re-setting everything
 }

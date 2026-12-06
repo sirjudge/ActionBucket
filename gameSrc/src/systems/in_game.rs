@@ -1,7 +1,7 @@
 use crate::{
     game::{
         fighter::Fighter, fighter_data_loader::{get_fighter_data_from_toml, get_fighter_list, load_fighter_data_string}, state::GameState,
-    }, infra::rngeesus, lobby::lobby_resource::ServerResource,
+    }, infra::rngeesus, lobby::server_resource::ServerResource,
 };
 use bevy::prelude::*;
 use std::collections::{VecDeque};
