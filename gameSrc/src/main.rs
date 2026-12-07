@@ -1,16 +1,17 @@
 use bevy::prelude::*;
 
 use crate::{
-    game::state::{GameState, SceneState},
+    game::state::{GameState, UiState},
     systems::{
-        MenuSwapPlugin, debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyClientPlugin,
-        server::ServerPlugin, main_menu::MainMenuPlugin,
+        MenuSwapPlugin,
+        client::{debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyClientPlugin},
+        main_menu::MainMenuPlugin,
+        server::server::ServerPlugin,
     },
 };
 
 pub mod game;
 pub mod infra;
-pub mod lobby;
 pub mod systems;
 pub mod ui;
 
@@ -34,7 +35,7 @@ impl Plugin for AppPlugin {
             }),
         );
 
-        app.insert_state(SceneState::MainMenu)
+        app.insert_state(UiState::MainMenu)
             .insert_state(GameState::Initializing);
 
         app.add_plugins((
@@ -47,7 +48,7 @@ impl Plugin for AppPlugin {
             ServerPlugin,
         ));
 
-        app.configure_sets(Update, (AppSystems::Update,).chain());
+        // app.configure_sets(Update, (AppSystems::Update,).chain());
 
         // Spawn the main camera.
         app.add_systems(Startup, spawn_camera.spawn());
@@ -60,19 +61,18 @@ fn initialization_complete(mut next_game_state: ResMut<NextState<GameState>>) {
     next_game_state.set(GameState::Initialized);
 }
 
-/// High-level groupings of systems for the app in the `Update` schedule.
-/// When adding a new variant, make sure to order it in the `configure_sets`
-/// call above.
-#[derive(SystemSet, Debug, Clone, Copy, Eq, PartialEq, Hash, PartialOrd, Ord)]
-enum AppSystems {
-    //TODO: These came with the bevy tutorial so don't need for now
-    // they look interesting and tickTimers and recordInput sound
-    // like things I want to tinker with
-    // TickTimers,
-    // RecordInput,
-    /// Do everything else (consider splitting this into further variants).
-    Update,
-}
+//TODO: This came from the bevy tutorial but I don't think I need to care that much about
+// it for now
+// High-level groupings of systems for the app in the `Update` schedule.
+// When adding a new variant, make sure to order it in the `configure_sets`
+// call above.
+// #[derive(SystemSet, Debug, Clone, Copy, Eq, PartialEq, Hash, PartialOrd, Ord)]
+// enum AppSystems {
+// TickTimers,
+// RecordInput,
+// Do everything else (consider splitting this into further variants).
+//     Update,
+// }
 
 fn spawn_camera() -> impl Scene {
     bsn! {

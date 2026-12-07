@@ -1,6 +1,6 @@
-use crate::lobby::{
-    player::{Player, PlayerConnectionType},
-    port::PlayerPort,
+use crate::systems::{
+    client::player::{Player, PlayerConnectionType},
+    inputs::controller_port::PlayerControllerPort
 };
 use bevy::{platform::collections::HashMap, prelude::*};
 use std::fmt::Display;
@@ -27,13 +27,13 @@ pub struct ServerResource {
     pub total_players_allowed_in_lobby: i8,
     pub total_players_allowed_in_game: i8,
     pub game_type: MatchEndConditionType,
-    pub port_player_map: HashMap<PlayerPort, Option<Player>>,
-    pub hosting_port: PlayerPort,
+    pub port_player_map: HashMap<PlayerControllerPort, Option<Player>>,
+    pub hosting_port: PlayerControllerPort,
     //TODO: need to come back and re-evalue this for now but
     // since we don't have that many ports and rust is *fast*
     // I think this is a fine trade off
-    pub local_ports: Vec<PlayerPort>,
-    pub remote_ports: Vec<PlayerPort>,
+    pub local_ports: Vec<PlayerControllerPort>,
+    pub remote_ports: Vec<PlayerControllerPort>,
     //TODO: need to add this at a later point
     pub lobby_id: Uuid,
     pub lobby_password: Option<String>,
@@ -84,7 +84,7 @@ impl ServerResource {
             total_players_allowed_in_game: MAX_PLAYERS_IN_GAME,
             game_type: MatchEndConditionType::Lives,
             port_player_map: HashMap::new(),
-            hosting_port: PlayerPort::One,
+            hosting_port: PlayerControllerPort::One,
             local_ports: Vec::new(),
             remote_ports: Vec::new(),
             lobby_id: Uuid::new_v4(),
@@ -105,13 +105,13 @@ impl ServerResource {
 
     /// Retrieves the first available port with the player set as `None` in
     /// order from port 1 -> final port
-    pub fn find_first_available_port(&mut self) -> Option<PlayerPort> {
+    pub fn find_first_available_port(&mut self) -> Option<PlayerControllerPort> {
         if self.port_player_map.is_empty() {
             error!("Player list is currently uninitialized");
             return None;
         }
 
-        PlayerPort::iter().find(|port| {
+        PlayerControllerPort::iter().find(|port| {
             info!("looking through port: {:?}", port);
             self.port_player_map.contains_key(port) && self.port_player_map[port].is_none()
         })
@@ -175,8 +175,8 @@ impl ServerResource {
             Some(id) => {
                 info!("player has connection id Id:{}", id);
 
-                let mut port_to_disconnect: Option<PlayerPort> = None;
-                for port in PlayerPort::iter() {
+                let mut port_to_disconnect: Option<PlayerControllerPort> = None;
+                for port in PlayerControllerPort::iter() {
                     self.port_player_map
                         .entry(port.clone())
                         .and_modify(|player_option| {
@@ -203,7 +203,7 @@ impl ServerResource {
     }
 
     /// disconnects the player attached to the associated port
-    pub(crate) fn disconnect_player_with_port(&mut self, player_port: &PlayerPort) {
+    pub(crate) fn disconnect_player_with_port(&mut self, player_port: &PlayerControllerPort) {
         if player_port == &self.hosting_port {
             error!(
                 "Current player is hosting the lobby and the functionality to pass along the lobby to a new player is not yet implemented"
@@ -221,7 +221,6 @@ impl ServerResource {
     /// If the current player port map is empty (ie. not initialized already), loop over the max
     /// players in the lobby
     fn initialize_port_mapping(&mut self) {
-        //TODO: Need to add a unit test for this case
         if !self.port_player_map.is_empty() {
             error!("Port mapping table is already initialized and is non-empty, returning early");
             return;
@@ -261,7 +260,7 @@ impl ServerResource {
             //TODO: I think this will break if we have a port outside of the
             //enums I've added, probably should have some better way to handle
             //out of bounds or just maybe initialize a big number worth of ports?
-            match PlayerPort::i8_to_port(&i8_i) {
+            match PlayerControllerPort::i8_to_port(&i8_i) {
                 Ok(port) => {
                     self.port_player_map.insert(port, None);
                 }
@@ -305,7 +304,6 @@ mod game_lobby_struct_test {
     #[test]
     fn lobby_initialization_method_successfully_inits_ports_with_no_players() {
         let lobby = ServerResource::default();
-        //TODO: this is failing...why??
         assert!(
             !lobby.port_player_map.is_empty(),
             "expected player port map to be initialized but was empty instead"
@@ -318,7 +316,7 @@ mod game_lobby_struct_test {
         //Note: Similar to the note within the source code, this is an
         //explicit assumption I'm making at the moment because it's a small debt
         //to simplify things down the line
-        assert_eq!(lobby.hosting_port, PlayerPort::One);
+        assert_eq!(lobby.hosting_port, PlayerControllerPort::One);
         assert!(lobby.lobby_password.is_none());
         assert!(!lobby.lobby_id.is_nil());
     }
@@ -330,7 +328,7 @@ mod game_lobby_struct_test {
             Some(port) => {
                 assert_eq!(
                     port,
-                    PlayerPort::One,
+                    PlayerControllerPort::One,
                     "expected open port to be player 1 but found {:?}",
                     port
                 );
@@ -371,7 +369,7 @@ mod game_lobby_struct_test {
             lobby.local_ports.len()
         );
 
-        match lobby.port_player_map.get(&PlayerPort::One) {
+        match lobby.port_player_map.get(&PlayerControllerPort::One) {
             Some(player_option) => {
                 assert!(
                     player_option.is_some(),
@@ -400,7 +398,8 @@ mod game_lobby_struct_test {
         }
     }
 
-    //TODO: need to add the following unit tests
+
+      //TODO: need to add the following unit tests
 
     //adding player to full lobby
 

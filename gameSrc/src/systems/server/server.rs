@@ -1,21 +1,19 @@
 use crate::{
-    game::{fighter::Fighter, state::SceneState},
-    lobby::{
-        lobby_resource::ServerResource,
-        player::{Player, PlayerConnectionType},
-        port::PlayerPort
+    game::{fighter::Fighter, state::UiState},
+    systems::{
+        client::player::{Player, PlayerConnectionType},
+        inputs::controller_port::PlayerControllerPort,
+        server::{
+            server_resource::ServerResource,
+            server_state::{ConnectionAction, ServerState},
+        },
     },
 };
 use bevy::prelude::*;
 
-pub enum ConnectionAction {
-    Connect,
-    Disconnect,
-}
-
 #[derive(Message)]
 pub struct PlayerCharacterChangeMessage {
-    pub player_port: PlayerPort,
+    pub player_port: PlayerControllerPort,
     pub fighter: Fighter,
 }
 
@@ -24,14 +22,6 @@ pub struct PlayerConnectionMessage {
     pub player: Player,
     pub connection_action: ConnectionAction,
     pub connection_type: PlayerConnectionType,
-}
-
-#[derive(States, Debug, Clone, Copy, Eq, PartialEq, Hash)]
-pub enum ServerState {
-    Starting,
-    Started,
-    Stopped,
-    Stopping,
 }
 
 #[derive(Message)]
@@ -73,7 +63,7 @@ impl Plugin for ServerPlugin {
                 Self::player_connection_message_reader,
                 Self::player_character_change_reader,
             )
-                .run_if(in_state(SceneState::InLobby)),
+                .run_if(in_state(UiState::InLobby)),
         );
 
         app.add_systems(Update, Self::server_state_chagne_message_reader);

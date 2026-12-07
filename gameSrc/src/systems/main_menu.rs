@@ -1,5 +1,5 @@
 use crate::{
-    SceneState, game::state::GameState, systems::SceneSwapMessage, ui::components::spawn_button,
+    UiState, game::state::GameState, systems::SceneSwapMessage, ui::button::spawn_button,
 };
 use bevy::{
     app::AppExit,
@@ -44,7 +44,7 @@ impl Plugin for MainMenuPlugin {
 impl MainMenuPlugin {
     fn display_toggle_on_state_update(
         mut commands: Commands,
-        interface_state: ResMut<State<SceneState>>,
+        interface_state: ResMut<State<UiState>>,
         menu_query: Query<Entity, With<MainMenuUi>>,
         mut game_state: ResMut<NextState<GameState>>,
     ) {
@@ -52,7 +52,7 @@ impl MainMenuPlugin {
             Ok(menu) => {
                 // if we get the query that's spawned and we are in the current
                 // lobby menu state then no work required
-                if interface_state.get() == &SceneState::MainMenu {
+                if interface_state.get() == &UiState::MainMenu {
                     return;
                 }
 
@@ -60,7 +60,7 @@ impl MainMenuPlugin {
                 commands.entity(menu).despawn();
             }
             Err(error) => {
-                if interface_state.get().ne(&SceneState::MainMenu) {
+                if interface_state.get().ne(&UiState::MainMenu) {
                     return;
                 }
 
@@ -93,7 +93,7 @@ impl MainMenuPlugin {
                         observe(
                             |_activate: On<Activate>,
                             mut message_writer: MessageWriter<SceneSwapMessage>| {
-                                let message = SceneSwapMessage::new(SceneState::CreateLobby);
+                                let message = SceneSwapMessage::new(UiState::CreateLobby);
                                 message_writer.write(message);
                             },
                         ),
@@ -105,7 +105,7 @@ impl MainMenuPlugin {
                         observe(
                             |_activate: On<Activate>,
                             mut message_writer: MessageWriter<SceneSwapMessage>| {
-                                let message = SceneSwapMessage::new(SceneState::JoinLobby);
+                                let message = SceneSwapMessage::new(UiState::JoinLobby);
                                 message_writer.write(message);
                                 //TODO: need to do lobby connection stuff
                             },
@@ -118,7 +118,7 @@ impl MainMenuPlugin {
                         observe(
                             |_activate: On<Activate>,
                             mut message_writer: MessageWriter<SceneSwapMessage>| {
-                                let message = SceneSwapMessage::new(SceneState::Settings);
+                                let message = SceneSwapMessage::new(UiState::Settings);
                                 message_writer.write(message);
                             },
                         ),

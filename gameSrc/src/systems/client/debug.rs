@@ -1,5 +1,9 @@
 use crate::{
-    GameState, SceneState, lobby::lobby_resource::ServerResource, systems::server::ServerState,
+    GameState, UiState,
+    systems::server::{
+        server_resource::ServerResource,
+        server_state::ServerState,
+    },
 };
 use bevy::{
     app::Plugin,
@@ -169,8 +173,14 @@ impl DebugPlugin {
 
     fn debug_lobby_update(
         server_lobby: Res<ServerResource>,
-        mut server_info_query: Single<&mut Text, (With<ServerLobbyInfoUi>, Without<LocalLobbyInfoUi>)>,
-        mut local_lobby_text_query: Single<&mut Text, (With<LocalLobbyInfoUi>, Without<ServerLobbyInfoUi>)>,
+        mut server_info_query: Single<
+            &mut Text,
+            (With<ServerLobbyInfoUi>, Without<LocalLobbyInfoUi>),
+        >,
+        mut local_lobby_text_query: Single<
+            &mut Text,
+            (With<LocalLobbyInfoUi>, Without<ServerLobbyInfoUi>),
+        >,
     ) {
         if server_info_query.is_empty() {
             error!("could not find lobby text to update for debug ui");
@@ -189,7 +199,7 @@ impl DebugPlugin {
 
     fn debug_ui_update(
         game_state: Res<State<GameState>>,
-        scene_state: Res<State<SceneState>>,
+        scene_state: Res<State<UiState>>,
         mut game_state_text_query: Single<
             &mut Text,
             (With<GameStateTextValue>, Without<SceneStateTextValue>),

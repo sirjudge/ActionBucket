@@ -22,7 +22,7 @@ pub enum FighterState {
 }
 
 #[derive(States, Default, Debug, Clone, PartialEq, Eq, Hash)]
-pub enum SceneState {
+pub enum UiState {
     #[default]
     Startup,
     MainMenu,

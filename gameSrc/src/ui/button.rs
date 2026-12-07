@@ -1,4 +1,4 @@
-use crate::systems::palette::{self};
+use crate::ui::palette::{self};
 use bevy::{picking::hover::Hovered, prelude::*, ui_widgets::Button};
 
 pub(crate) fn spawn_button(button_text: &str) -> impl Bundle {
