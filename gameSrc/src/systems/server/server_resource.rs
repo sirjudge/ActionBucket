@@ -397,4 +397,20 @@ mod game_lobby_struct_test {
             assert_eq!(password, "test string");
         }
     }
+
+
+      //TODO: need to add the following unit tests
+
+    //adding player to full lobby
+
+    //adding player to uninitialized player list
+
+    //disconnecting player with ID not in player list
+
+    //disconnecting player with ID in player list
+
+    //disconnecting player by port
+
+    // trying to initialize_port_mapping when already initialized returns in no error and also ends
+    // early without re-setting everything
 }
