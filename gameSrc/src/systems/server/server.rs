@@ -1,17 +1,19 @@
 use crate::{
     game::{fighter::Fighter, state::UiState},
-    lobby::{
-        player::{Player, PlayerConnectionType},
-        port::PlayerPort,
-        server_resource::ServerResource,
+    systems::{
+        client::player::{Player, PlayerConnectionType},
+        inputs::controller_port::PlayerControllerPort,
+        server::{
+            server_resource::ServerResource,
+            server_state::{ConnectionAction, ServerState},
+        },
     },
-    systems::server::server_state::{ConnectionAction, ServerState},
 };
 use bevy::prelude::*;
 
 #[derive(Message)]
 pub struct PlayerCharacterChangeMessage {
-    pub player_port: PlayerPort,
+    pub player_port: PlayerControllerPort,
     pub fighter: Fighter,
 }
 

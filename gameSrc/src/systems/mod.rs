@@ -1,10 +1,12 @@
 use crate::{
     UiState,
     game::state::GameState,
-    lobby::player::{Player, PlayerConnectionType},
     systems::{
-        in_game::InGamePlugin,
-        lobby_client::LobbyClientPlugin,
+        client::{
+            in_game::InGamePlugin,
+            lobby_client::LobbyClientPlugin,
+            player::{Player, PlayerConnectionType},
+        },
         main_menu::MainMenuPlugin,
         server::server::{PlayerConnectionMessage, ServerAction, ServerStateMessage},
         server::server_state::ConnectionAction,
@@ -12,12 +14,9 @@ use crate::{
 };
 use bevy::prelude::*;
 
-pub mod debug;
-pub mod in_game;
+pub mod client;
 pub mod inputs;
-pub mod lobby_client;
 pub mod main_menu;
-pub mod palette;
 pub mod server;
 
 #[derive(Message)]

@@ -1,7 +1,7 @@
 use crate::{
     game::{fighter::Fighter, fighter_data_loader::get_fighter_list, state::GameState},
     infra::rngeesus,
-    lobby::server_resource::ServerResource,
+    systems::server::server_resource::ServerResource,
 };
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;

@@ -1,14 +1,17 @@
 use crate::game::fighter_data_loader::get_fighter_list;
-use crate::lobby::port::PlayerPort;
+use crate::systems::client::player::PlayerConnectionType;
+use crate::systems::inputs::controller_port::PlayerControllerPort;
 use crate::{
     UiState,
-    lobby::{player::PlayerConnectionType, server_resource::ServerResource},
     systems::{
         SceneSwapMessage,
-        server::server::{PlayerCharacterChangeMessage, PlayerConnectionMessage},
-        server::server_state::{ConnectionAction, ServerState},
+        server::{
+            server::{PlayerCharacterChangeMessage, PlayerConnectionMessage},
+            server_resource::ServerResource,
+            server_state::{ConnectionAction, ServerState},
+        },
     },
-    ui::components::spawn_button,
+    ui::button::spawn_button,
 };
 use bevy::{
     prelude::*,
@@ -188,7 +191,7 @@ impl LobbyClientPlugin {
                         observe(move |_activate: On<Activate>, mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage> | {
                             info!("action bucket 1 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
-                                player_port: PlayerPort::One,
+                                player_port: PlayerControllerPort::One,
                                 fighter: action_bucket_1,
                             });
                         }),
@@ -200,7 +203,7 @@ impl LobbyClientPlugin {
                         observe(move |_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                             info!("action bucket 2 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
-                                player_port: PlayerPort::One,
+                                player_port: PlayerControllerPort::One,
                                 fighter: action_bucket_2,
                             });
                         }),
@@ -212,7 +215,7 @@ impl LobbyClientPlugin {
                         observe(move |_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                             info!("action bucket 3 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
-                                player_port: PlayerPort::One,
+                                player_port: PlayerControllerPort::One,
                                 fighter: action_bucket_3,
                             });
                         }),
@@ -224,7 +227,7 @@ impl LobbyClientPlugin {
                         observe(move |_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                             info!("action bucket 4 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
-                                player_port: PlayerPort::One,
+                                player_port: PlayerControllerPort::One,
                                 fighter: action_bucket_4,
                             });
                         }),

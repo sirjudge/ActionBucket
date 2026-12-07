@@ -1,5 +1,5 @@
 use crate::{
-    UiState, game::state::GameState, systems::SceneSwapMessage, ui::components::spawn_button,
+    UiState, game::state::GameState, systems::SceneSwapMessage, ui::button::spawn_button,
 };
 use bevy::{
     app::AppExit,

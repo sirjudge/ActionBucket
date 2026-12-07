@@ -1,7 +1,9 @@
 use crate::{
     GameState, UiState,
-    lobby::server_resource::ServerResource,
-    systems::server::server_state::{ConnectionAction, ServerState},
+    systems::server::{
+        server_resource::ServerResource,
+        server_state::ServerState,
+    },
 };
 use bevy::{
     app::Plugin,

@@ -3,14 +3,15 @@ use bevy::prelude::*;
 use crate::{
     game::state::{GameState, UiState},
     systems::{
-        MenuSwapPlugin, debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyClientPlugin,
-        main_menu::MainMenuPlugin, server::server::ServerPlugin,
+        MenuSwapPlugin,
+        client::{debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyClientPlugin},
+        main_menu::MainMenuPlugin,
+        server::server::ServerPlugin,
     },
 };
 
 pub mod game;
 pub mod infra;
-pub mod lobby;
 pub mod systems;
 pub mod ui;
 
