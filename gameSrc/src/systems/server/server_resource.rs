@@ -1,6 +1,6 @@
 use crate::systems::{
     client::player::{Player, PlayerConnectionType},
-    inputs::controller_port::PlayerControllerPort
+    inputs::controller_port::PlayerControllerPort,
 };
 use bevy::{platform::collections::HashMap, prelude::*};
 use std::fmt::Display;
@@ -398,8 +398,7 @@ mod game_lobby_struct_test {
         }
     }
 
-
-      //TODO: need to add the following unit tests
+    //TODO: need to add the following unit tests
 
     //adding player to full lobby
 

@@ -40,8 +40,12 @@ pub enum ServerAction {
 //scenes brain for the hosting and port management and all that jazz
 // the server should have support for both remote AND local players within the same server so
 // multiple people can play on the same computer or everyone can be on their own machine
+//TODO: I found this crate called `lightyear` which 
+//https://github.com/cBournhonesque/lightyear
 #[derive(Component)]
 pub struct ServerPlugin;
+
+
 
 /// Responsible for starting the lobby server which handles the networking, channels, and all that.
 /// NOTE: the plugin build() method uses `Lobby::Default()` when initializing
