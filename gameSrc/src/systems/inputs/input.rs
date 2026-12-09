@@ -1,8 +1,10 @@
 use std::collections::VecDeque;
 
-use crate::{game::state::GameState, systems::{
-    inputs::controller_port::PlayerControllerPort, server::server_resource::ServerResource,
-}};
+use crate::{
+    game::state::GameState, systems::{
+        client::lobby_client::LocalLobbyConfiguration, inputs::{controller_port::PlayerControllerPort, gamepad_reader::InputReader, get_controller_id},
+    },
+};
 use bevy::{platform::collections::HashMap, prelude::*};
 use strum::IntoEnumIterator;
 
@@ -28,38 +30,11 @@ impl Plugin for InputPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(LocalInputResource::default());
         app.add_systems(Update, Self::detect_connected_gamepads);
-        app.add_systems(Update,Self::controller_to_server_input_handler.run_if(in_state(GameState::InMatch)));
+        app.add_systems(
+            Update,
+            Self::controller_handler.run_if(in_state(GameState::InMatch)),
+        );
     }
-}
-
-//TODO: Need to add unit test for this
-/// Returns the usb ID of the controller
-/// in theory this should maybe be unique enough? I'm not entirely sure if
-/// two of the same controller has the same ID. Bevy lists these as "usb id". This can be easily
-/// changed later to extract a more unique ID later now
-fn get_controller_id(gamepad: &Gamepad) -> Result<String, &str> {
-    let mut return_string = String::default();
-    if let Some(vendor_id) = gamepad.vendor_id() {
-        let vendor_string = vendor_id.to_string();
-        return_string.push_str(&vendor_string);
-    } else {
-        return Err("could not find gamepad vendor_id");
-    }
-
-    match gamepad.product_id() {
-        Some(proudct_id) => {
-            return_string.push_str(&proudct_id.to_string());
-        }
-        None => {
-            return Err("could not find gamepad vendor_id");
-        }
-    }
-
-    if return_string.is_empty() {
-        return Err("Found controller but could could handle it");
-    }
-
-    Ok(return_string.clone())
 }
 
 /// Responsible for registering device inputs and creating a basis for handling 1 or more
@@ -68,12 +43,6 @@ fn get_controller_id(gamepad: &Gamepad) -> Result<String, &str> {
 /// little light here
 /// https://bevy-cheatbook.github.io/input/gamepad.html
 impl InputPlugin {
-
-    fn controller_to_server_input_handler(){
-        //TODO: handle translation of controller input to the sprites on the screen + sync that to
-        //the server
-    }
-
     fn detect_connected_gamepads(
         gamepads: Query<(&Name, &Gamepad)>,
         mut local_input_resource: ResMut<LocalInputResource>,
@@ -91,7 +60,7 @@ impl InputPlugin {
                         .get(&controller_id)
                     {
                         Some(_) => {
-                            // if we already have the controller mapped do nothing 
+                            // if we already have the controller mapped do nothing
                         }
                         None => {
                             warn!("Port not already assigned to ID");

@@ -1,7 +1,7 @@
 use crate::{
-    game::{fighter::Fighter, fighter_data_loader::get_fighter_list, state::GameState},
-    infra::rngeesus,
-    systems::server::server_resource::ServerResource,
+    game::{fighter::Fighter, fighter_data_loader::get_fighter_list, state::GameState}, infra::rngeesus, systems::{
+        client::lobby_client::LocalLobbyConfiguration, inputs::{controller_port::PlayerControllerPort, get_controller_id, input::LocalInputResource}, server::server_resource::ServerResource,
+    },
 };
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
@@ -16,7 +16,7 @@ pub struct InGameUi;
 #[derive(Resource, Default)]
 pub struct FightResource {
     fighter_list: HashMap<i16, Fighter>,
-    spawn_queue: VecDeque<Fighter>,
+    spawn_queue: VecDeque<(PlayerControllerPort,Fighter)>,
 }
 
 impl FightResource {
@@ -54,20 +54,103 @@ impl Plugin for InGamePlugin {
         app.add_systems(Update, Self::state_update);
         app.add_systems(
             Update,
-            Self::spawn_queue.run_if(in_state(GameState::InMatch)),
+            (Self::spawn_queue, Self::input_handler).run_if(in_state(GameState::InMatch)),
         );
     }
 }
 
 impl InGamePlugin {
+    /// if server is self hosted we can get away with saving network cycles by directly interacting
+    /// with the screen and resources
+    /// bad separation of concern but go faster
+    fn handle_local_input() {
+        todo!("need to handle local input in in_game.rs");
+    }
+
+    fn local_controller_input(
+        gamepad: &Gamepad,
+        controller_id: String,
+        player_port: PlayerControllerPort,
+    ) {
+        if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::North) {
+            info!("north button pushed");
+        }
+        if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::East) {
+            info!("east special attack button pressed");
+        }
+        if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::South) {
+            info!("south jump button pressed");
+        }
+        if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::West) {
+            info!("west button pressed");
+        }
+        if gamepad.just_pressed(GamepadButton::LeftTrigger) {
+            info!("left trigger dodge left presed");
+        }
+        if gamepad.just_pressed(GamepadButton::RightTrigger) {
+            info!("right trigger dodge right presed");
+        }
+        if gamepad.just_pressed(GamepadButton::LeftTrigger2) {
+            info!("left trigger 2 grab");
+        }
+        if gamepad.just_pressed(GamepadButton::RightTrigger2) {
+            info!("right trigger 2 grab");
+        }
+
+        if let Some(left_x) = gamepad.get(GamepadAxis::LeftStickX) {
+            info!("Left stick X: {left_x}");
+        }
+        if let Some(left_y) = gamepad.get(GamepadAxis::LeftStickY) {
+            info!("Left stick Y: {left_y}");
+        }
+        if let Some(right_x) = gamepad.get(GamepadAxis::RightStickX) {
+            info!("Left stick X: {right_x}");
+        }
+        if let Some(right_y) = gamepad.get(GamepadAxis::RightStickY) {
+            info!("Left stick Y: {right_y}");
+        }
+    }
+
+
+    fn input_handler(
+        gamepads: Query<(&Name, &Gamepad)>,
+        local_input_resource: Res<LocalInputResource>,
+        local_lobby: Res<LocalLobbyConfiguration>,
+    ) {
+        gamepads
+            .par_iter()
+            .for_each(|(name, gamepad)| match get_controller_id(gamepad) {
+                Ok(controller_id) => {
+                    // If hosted locally we can save networking maybe?
+                    if local_lobby.hosted_locally {
+                        let local_port = local_input_resource
+                            .controller_to_port_map
+                            .get(&controller_id);
+
+
+
+                        // Self::local_controller_input(gamepad, controller_id, local_port);
+                    } else {
+                        todo!("controlling players when not self hosting not currently supported");
+                    }
+                }
+                Err(error) => {
+                    error!(
+                        "Could not get controller id when registering input:{:?}",
+                        error
+                    );
+                }
+            });
+    }
+
     fn spawn_queue(
         mut fight_resource: ResMut<FightResource>,
         commands: Commands,
         asset_server: Res<AssetServer>,
         window: Single<&Window>,
     ) {
-        if let Some(fighter) = fight_resource.spawn_queue.pop_front() {
-            Self::spawn_fighter(fighter, commands, asset_server, window);
+        if let Some((port, fighter)) = fight_resource.spawn_queue.pop_front() {
+            Self::spawn_fighter(fighter, commands, asset_server, window, port);
         }
     }
 
@@ -76,6 +159,7 @@ impl InGamePlugin {
         mut commands: Commands,
         asset_server: Res<AssetServer>,
         window: Single<&Window>,
+        player_controller_port: PlayerControllerPort
     ) {
         let bucket_sprite = match rngeesus::generate_rand_i8(1, 2) {
             1 => Sprite::from_image(asset_server.load("sprites/bucket_1.png")),
