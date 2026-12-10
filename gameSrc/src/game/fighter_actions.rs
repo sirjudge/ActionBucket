@@ -8,5 +8,6 @@ pub enum FighterAction {
     NormalAttack,
     SpecialAttack,
     Taunt,
-    Movement
+    Movement,
+    RightStick
 }

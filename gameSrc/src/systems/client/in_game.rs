@@ -3,7 +3,7 @@ use crate::{
         fighter::Fighter, fighter_actions::FighterAction, fighter_data_loader::get_fighter_list,
         state::GameState,
     },
-    infra::{constants::BASE_PLAYER_SPEED, rngeesus},
+    infra::constants::BASE_PLAYER_SPEED,
     systems::{
         inputs::{
             controller_port::PlayerControllerPort, get_controller_id, input::LocalInputResource,
@@ -29,22 +29,6 @@ pub struct FightResource {
     spawn_queue: VecDeque<(PlayerControllerPort, Fighter)>,
 }
 
-impl FightResource {
-    fn get_random_fighter_from_list(&self) -> Fighter {
-        if self.fighter_list.is_empty() {
-            panic!("Error spawning fighter's fighter list is empty");
-        }
-
-        let random_id = rngeesus::generate_rand_i16(1, 4);
-        match self.fighter_list.get(&random_id) {
-            Some(fighter) => fighter.clone(),
-            None => {
-                panic!("Could not find chosen fighter in fighter list")
-            }
-        }
-    }
-}
-
 #[derive(States, Default, Clone, Eq, PartialEq, Hash, Debug)]
 pub enum MatchState {
     #[default]
@@ -64,14 +48,18 @@ impl Plugin for InGamePlugin {
         .insert_state(MatchState::Uninitialized);
 
         app.add_systems(Update, Self::state_update);
-        
+
         app.add_systems(
             Update,
-            (Self::spawn_queue, Self::input_reader, Self::input_message_reader)
-            .chain()
-            .run_if(in_state(GameState::InMatch)),
+            (
+                Self::spawn_queue,
+                Self::input_reader,
+                Self::input_message_reader,
+            )
+                .chain()
+                .run_if(in_state(GameState::InMatch)),
         );
-       
+
         app.add_systems(Update, Self::input_message_reader);
     }
 }
@@ -88,7 +76,7 @@ impl InGamePlugin {
     fn input_message_reader(
         mut fighters: Query<(&PlayerControllerPort, &Fighter, &mut Transform)>,
         mut input_message_reader: MessageReader<InputMessage>,
-        time: Res<Time>
+        time: Res<Time>,
     ) {
         for message in input_message_reader.read() {
             // let time_delta = time.delta_secs();
@@ -214,16 +202,14 @@ impl InGamePlugin {
             });
         }
 
-        let left_stick = gamepad.left_stick();
-        if let Some(right_x) = gamepad.get(GamepadAxis::RightStickX)
-            && abs(right_x) > AXIS_DEADZONE
-        {
-            info!("Right stick X: {right_x}");
-        }
-        if let Some(right_y) = gamepad.get(GamepadAxis::RightStickY)
-            && abs(right_y) > AXIS_DEADZONE
-        {
-            info!("Right stick Y: {right_y}");
+        let right_stick = gamepad.right_stick();
+        if right_stick.length() > AXIS_DEADZONE {
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::RightStick,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: Some(right_stick.clamp_length_max(1.0)),
+            });
         }
     }
     fn input_reader(
@@ -263,41 +249,6 @@ impl InGamePlugin {
         }
     }
 
-    //TODO: this isn't working as I'd hope because of borrow checker which is okay and not okay
-    // Translates controller input to client actions
-    // fn input_reader_with_gamepad_parallel(
-    //     gamepads: Query<(&Name, &Gamepad)>,
-    //     local_input_resource: Res<LocalInputResource>,
-    //     local_lobby: Res<LocalLobbyConfiguration>,
-    //     server_state: Res<State<ServerState>>,
-    //     mut input_message_writer: MessageWriter<InputMessage>,
-    // ) {
-    //     gamepads
-    //         .par_iter()
-    //         .for_each(|(name, gamepad)| match get_controller_id(gamepad) {
-    //             Ok(controller_id) => {
-    //                 if server_state.get().eq(&ServerState::Started) {
-    //                     if let Some(local_port) = local_input_resource
-    //                         .controller_to_port_map
-    //                             .get(&controller_id)
-    //                     {
-    //                         Self::local_controller_input(gamepad, controller_id, local_port.clone(), input_message_writer);
-    //                     } else {
-    //                         error!("could not handle input from name:{name} controllerId:{controller_id}");
-    //                     }
-    //                 } else {
-    //                     todo!("controlling players when not self hosting not currently supported");
-    //                 }
-    //             }
-    //             Err(error) => {
-    //                 error!(
-    //                     "Could not get controller id when registering input:{:?}",
-    //                     error
-    //                 );
-    //             }
-    //         });
-    // }
-
     fn spawn_queue(
         mut fight_resource: ResMut<FightResource>,
         commands: Commands,
@@ -316,17 +267,6 @@ impl InGamePlugin {
         window: Single<&Window>,
         player_controller_port: PlayerControllerPort,
     ) {
-        //TODO: Need to add sprite loading from the input data with sprite path + copy the sprites over
-        // let bucket_sprite = match rngeesus::generate_rand_i8(1, 2) {
-        //     1 => Sprite::from_image(asset_server.load("sprites/bucket_1.png")),
-        //     2 => Sprite::from_image(asset_server.load("sprites/bucket_2.png")),
-        //     _ => {
-        //         //TODO: Should change this to load some kind of "sprite not found" bucket
-        //         error!("could not load sprite so defaulting to sprite 1");
-        //         Sprite::from_image(asset_server.load("sprites/bucket_1.png"))
-        //     }
-        // };
-
         let spawn_coords = Self::generate_spawn_coords(window);
         commands.spawn((
             Node {
@@ -364,7 +304,6 @@ impl InGamePlugin {
     ) {
         match game_state.get() {
             &GameState::MatchStarting => {
-                //TODO: Initialize and do match starting things
                 match match_state.get() {
                     MatchState::Uninitialized => {
                         //initialize
@@ -409,11 +348,6 @@ impl InGamePlugin {
                         "Player currently loaded in has no selected fighter:{:?}, defaulting to random instead",
                         player
                     );
-
-                    //NOTE: In this case I want to hard crash if we don't have a player set instead
-                    //of randomizing. I think we need to have a character at this point
-                    // let random_fighter = fight_resource.get_random_fighter_from_list();
-                    // let _ = player.selected_fighter.insert(random_fighter);
                 }
                 Some(fighter) => {
                     info!(
