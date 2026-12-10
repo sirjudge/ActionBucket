@@ -1,16 +1,18 @@
 use crate::{
-    game::{fighter::Fighter, fighter_data_loader::get_fighter_list, state::GameState},
-    infra::rngeesus,
+    game::{
+        fighter::Fighter, fighter_actions::FighterAction, fighter_data_loader::get_fighter_list,
+        state::GameState,
+    },
+    infra::{constants::BASE_PLAYER_SPEED, rngeesus},
     systems::{
-        client::lobby_client::LocalLobbyConfiguration,
         inputs::{
             controller_port::PlayerControllerPort, get_controller_id, input::LocalInputResource,
         },
         server::{server_resource::ServerResource, server_state::ServerState},
     },
 };
-use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
+use bevy::{math::ops::abs, platform::collections::HashMap};
 use std::collections::VecDeque;
 
 const AXIS_DEADZONE: f32 = 0.05;
@@ -54,61 +56,146 @@ pub enum MatchState {
 
 impl Plugin for InGamePlugin {
     fn build(&self, app: &mut App) {
+        app.add_message::<InputMessage>();
+
         app.insert_resource(FightResource {
             ..Default::default()
         })
         .insert_state(MatchState::Uninitialized);
 
         app.add_systems(Update, Self::state_update);
+        
         app.add_systems(
             Update,
-            (Self::spawn_queue, Self::input_handler).run_if(in_state(GameState::InMatch)),
+            (Self::spawn_queue, Self::input_reader, Self::input_message_reader)
+            .chain()
+            .run_if(in_state(GameState::InMatch)),
         );
+       
+        app.add_systems(Update, Self::input_message_reader);
     }
 }
 
+#[derive(Message, Debug)]
+pub struct InputMessage {
+    pub fighter_action: FighterAction,
+    pub controller_id: String,
+    pub player_port: PlayerControllerPort,
+    pub movement: Option<Vec2>,
+}
+
 impl InGamePlugin {
-    /// if server is self hosted we can get away with saving network cycles by directly interacting
-    /// with the screen and resources
-    /// bad separation of concern but go faster
-    fn handle_local_input() {
-        todo!("need to handle local input in in_game.rs");
+    fn input_message_reader(
+        mut fighters: Query<(&PlayerControllerPort, &Fighter, &mut Transform)>,
+        mut input_message_reader: MessageReader<InputMessage>,
+        time: Res<Time>
+    ) {
+        for message in input_message_reader.read() {
+            // let time_delta = time.delta_secs();
+            info!("Received input message:{:?}", message);
+            let Some((_, fighter, mut transform)) = fighters
+                .iter_mut()
+                .find(|(port, _, _)| **port == message.player_port)
+            else {
+                warn!("No fighter spawned for port {:?}", message.player_port);
+                continue;
+            };
+
+            match message.fighter_action {
+                FighterAction::Movement => {
+                    if let Some(dir) = message.movement {
+                        let speed =
+                            BASE_PLAYER_SPEED * fighter.fighter_stats.base_speed_multiplier as f32;
+                        transform.translation += (dir * speed * time.delta_secs()).extend(0.0);
+                    }
+                }
+                other => debug!("Unhandled action {:?} for {:?}", other, message.player_port),
+            }
+        }
     }
 
     fn local_controller_input(
         gamepad: &Gamepad,
         controller_id: String,
         player_port: PlayerControllerPort,
+        message_writer: &mut MessageWriter<InputMessage>,
     ) {
         if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::North) {
-            info!("north button pushed");
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::Taunt,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: None,
+            });
         }
         if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::East) {
             info!("east special attack button pressed");
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::SpecialAttack,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: None,
+            });
         }
         if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::South) {
-            info!("south jump button pressed");
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::Jump,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: None,
+            });
         }
         if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::West) {
-            info!("west button pressed");
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::NormalAttack,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: None,
+            });
         }
         if gamepad.just_pressed(GamepadButton::LeftTrigger) {
-            info!("left trigger dodge left presed");
+            info!("left trigger grab pressed");
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::Grab,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: None,
+            });
         }
         if gamepad.just_pressed(GamepadButton::RightTrigger) {
-            info!("right trigger dodge right presed");
+            info!("right trigger grab right presed");
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::Grab,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: None,
+            });
         }
         if gamepad.just_pressed(GamepadButton::LeftTrigger2) {
-            info!("left trigger 2 grab");
+            info!("left trigger 2 doge");
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::RollLeft,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: None,
+            });
         }
         if gamepad.just_pressed(GamepadButton::RightTrigger2) {
-            info!("right trigger 2 grab");
+            info!("right trigger 2 dodge");
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::RollRight,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: None,
+            });
         }
         if gamepad.just_pressed(GamepadButton::Start) {
             info!("start button");
+            //TODO: Pause here
         }
         if gamepad.just_pressed(GamepadButton::Select) {
             info!("select button");
+            //TODO: do nothing in game? Not sure what select should really even do
         }
         if gamepad.just_pressed(GamepadButton::LeftThumb) {
             info!("left thumb button");
@@ -117,63 +204,99 @@ impl InGamePlugin {
             info!("right thumb button");
         }
 
-        if let Some(left_x) = gamepad.get(GamepadAxis::LeftStickX)
-            && left_x > AXIS_DEADZONE
-        {
-            info!("Left stick X: {left_x}");
+        let left_stick = gamepad.left_stick();
+        if left_stick.length() > AXIS_DEADZONE {
+            message_writer.write(InputMessage {
+                fighter_action: FighterAction::Movement,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: Some(left_stick.clamp_length_max(1.0)),
+            });
         }
-        if let Some(left_y) = gamepad.get(GamepadAxis::LeftStickY)
-            && left_y > AXIS_DEADZONE
-        {
-            info!("Left stick Y: {left_y}");
-        }
+
+        let left_stick = gamepad.left_stick();
         if let Some(right_x) = gamepad.get(GamepadAxis::RightStickX)
-            && right_x > AXIS_DEADZONE
+            && abs(right_x) > AXIS_DEADZONE
         {
-            info!("Left stick X: {right_x}");
+            info!("Right stick X: {right_x}");
         }
         if let Some(right_y) = gamepad.get(GamepadAxis::RightStickY)
-            && right_y > AXIS_DEADZONE
+            && abs(right_y) > AXIS_DEADZONE
         {
-            info!("Left stick Y: {right_y}");
+            info!("Right stick Y: {right_y}");
         }
     }
-
-    fn input_handler(
+    fn input_reader(
         gamepads: Query<(&Name, &Gamepad)>,
         local_input_resource: Res<LocalInputResource>,
-        local_lobby: Res<LocalLobbyConfiguration>,
         server_state: Res<State<ServerState>>,
+        mut input_message_writer: MessageWriter<InputMessage>,
     ) {
-        gamepads
-            .par_iter()
-            .for_each(|(name, gamepad)| match get_controller_id(gamepad) {
+        for (name, gamepad) in gamepads.iter() {
+            match get_controller_id(gamepad) {
                 Ok(controller_id) => {
-                    // If hosted locally we can save networking maybe?
-                    if server_state.get().eq(&ServerState::Started) {
-                        //TODO: local lobby self hosted property doesn't seem to be setting correctly
-                        //here so use server state instead
-                        // if local_lobby.hosted_locally {
+                    if server_state.get() == &ServerState::Started {
                         if let Some(local_port) = local_input_resource
                             .controller_to_port_map
                             .get(&controller_id)
                         {
-                            Self::local_controller_input(gamepad, controller_id, local_port.clone());
+                            Self::local_controller_input(
+                                gamepad,
+                                controller_id,
+                                local_port.clone(),
+                                &mut input_message_writer,
+                            );
                         } else {
-                            error!("could not handle input from name:{name} controllerId:{controller_id}");
+                            error!(
+                                "could not handle input from name:{name} controllerId:{controller_id}"
+                            );
                         }
                     } else {
                         todo!("controlling players when not self hosting not currently supported");
                     }
                 }
-                Err(error) => {
-                    error!(
-                        "Could not get controller id when registering input:{:?}",
-                        error
-                    );
-                }
-            });
+                Err(error) => error!(
+                    "Could not get controller id when registering input:{:?}",
+                    error
+                ),
+            }
+        }
     }
+
+    //TODO: this isn't working as I'd hope because of borrow checker which is okay and not okay
+    // Translates controller input to client actions
+    // fn input_reader_with_gamepad_parallel(
+    //     gamepads: Query<(&Name, &Gamepad)>,
+    //     local_input_resource: Res<LocalInputResource>,
+    //     local_lobby: Res<LocalLobbyConfiguration>,
+    //     server_state: Res<State<ServerState>>,
+    //     mut input_message_writer: MessageWriter<InputMessage>,
+    // ) {
+    //     gamepads
+    //         .par_iter()
+    //         .for_each(|(name, gamepad)| match get_controller_id(gamepad) {
+    //             Ok(controller_id) => {
+    //                 if server_state.get().eq(&ServerState::Started) {
+    //                     if let Some(local_port) = local_input_resource
+    //                         .controller_to_port_map
+    //                             .get(&controller_id)
+    //                     {
+    //                         Self::local_controller_input(gamepad, controller_id, local_port.clone(), input_message_writer);
+    //                     } else {
+    //                         error!("could not handle input from name:{name} controllerId:{controller_id}");
+    //                     }
+    //                 } else {
+    //                     todo!("controlling players when not self hosting not currently supported");
+    //                 }
+    //             }
+    //             Err(error) => {
+    //                 error!(
+    //                     "Could not get controller id when registering input:{:?}",
+    //                     error
+    //                 );
+    //             }
+    //         });
+    // }
 
     fn spawn_queue(
         mut fight_resource: ResMut<FightResource>,
