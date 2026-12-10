@@ -1,11 +1,19 @@
 use crate::{
-    game::{fighter::Fighter, fighter_data_loader::get_fighter_list, state::GameState}, infra::rngeesus, systems::{
-        client::lobby_client::LocalLobbyConfiguration, inputs::{controller_port::PlayerControllerPort, get_controller_id, input::LocalInputResource}, server::server_resource::ServerResource,
+    game::{fighter::Fighter, fighter_data_loader::get_fighter_list, state::GameState},
+    infra::rngeesus,
+    systems::{
+        client::lobby_client::LocalLobbyConfiguration,
+        inputs::{
+            controller_port::PlayerControllerPort, get_controller_id, input::LocalInputResource,
+        },
+        server::{server_resource::ServerResource, server_state::ServerState},
     },
 };
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use std::collections::VecDeque;
+
+const AXIS_DEADZONE: f32 = 0.05;
 
 #[derive(Component)]
 pub struct InGamePlugin;
@@ -16,7 +24,7 @@ pub struct InGameUi;
 #[derive(Resource, Default)]
 pub struct FightResource {
     fighter_list: HashMap<i16, Fighter>,
-    spawn_queue: VecDeque<(PlayerControllerPort,Fighter)>,
+    spawn_queue: VecDeque<(PlayerControllerPort, Fighter)>,
 }
 
 impl FightResource {
@@ -27,7 +35,7 @@ impl FightResource {
 
         let random_id = rngeesus::generate_rand_i16(1, 4);
         match self.fighter_list.get(&random_id) {
-            Some(fighter) => *fighter,
+            Some(fighter) => fighter.clone(),
             None => {
                 panic!("Could not find chosen fighter in fighter list")
             }
@@ -96,40 +104,64 @@ impl InGamePlugin {
         if gamepad.just_pressed(GamepadButton::RightTrigger2) {
             info!("right trigger 2 grab");
         }
+        if gamepad.just_pressed(GamepadButton::Start) {
+            info!("start button");
+        }
+        if gamepad.just_pressed(GamepadButton::Select) {
+            info!("select button");
+        }
+        if gamepad.just_pressed(GamepadButton::LeftThumb) {
+            info!("left thumb button");
+        }
+        if gamepad.just_pressed(GamepadButton::RightThumb) {
+            info!("right thumb button");
+        }
 
-        if let Some(left_x) = gamepad.get(GamepadAxis::LeftStickX) {
+        if let Some(left_x) = gamepad.get(GamepadAxis::LeftStickX)
+            && left_x > AXIS_DEADZONE
+        {
             info!("Left stick X: {left_x}");
         }
-        if let Some(left_y) = gamepad.get(GamepadAxis::LeftStickY) {
+        if let Some(left_y) = gamepad.get(GamepadAxis::LeftStickY)
+            && left_y > AXIS_DEADZONE
+        {
             info!("Left stick Y: {left_y}");
         }
-        if let Some(right_x) = gamepad.get(GamepadAxis::RightStickX) {
+        if let Some(right_x) = gamepad.get(GamepadAxis::RightStickX)
+            && right_x > AXIS_DEADZONE
+        {
             info!("Left stick X: {right_x}");
         }
-        if let Some(right_y) = gamepad.get(GamepadAxis::RightStickY) {
+        if let Some(right_y) = gamepad.get(GamepadAxis::RightStickY)
+            && right_y > AXIS_DEADZONE
+        {
             info!("Left stick Y: {right_y}");
         }
     }
-
 
     fn input_handler(
         gamepads: Query<(&Name, &Gamepad)>,
         local_input_resource: Res<LocalInputResource>,
         local_lobby: Res<LocalLobbyConfiguration>,
+        server_state: Res<State<ServerState>>,
     ) {
         gamepads
             .par_iter()
             .for_each(|(name, gamepad)| match get_controller_id(gamepad) {
                 Ok(controller_id) => {
                     // If hosted locally we can save networking maybe?
-                    if local_lobby.hosted_locally {
-                        let local_port = local_input_resource
+                    if server_state.get().eq(&ServerState::Started) {
+                        //TODO: local lobby self hosted property doesn't seem to be setting correctly
+                        //here so use server state instead
+                        // if local_lobby.hosted_locally {
+                        if let Some(local_port) = local_input_resource
                             .controller_to_port_map
-                            .get(&controller_id);
-
-
-
-                        // Self::local_controller_input(gamepad, controller_id, local_port);
+                            .get(&controller_id)
+                        {
+                            Self::local_controller_input(gamepad, controller_id, local_port.clone());
+                        } else {
+                            error!("could not handle input from name:{name} controllerId:{controller_id}");
+                        }
                     } else {
                         todo!("controlling players when not self hosting not currently supported");
                     }
@@ -159,8 +191,9 @@ impl InGamePlugin {
         mut commands: Commands,
         asset_server: Res<AssetServer>,
         window: Single<&Window>,
-        player_controller_port: PlayerControllerPort
+        player_controller_port: PlayerControllerPort,
     ) {
+        //TODO: Need to add sprite loading from the input data with sprite path + copy the sprites over
         let bucket_sprite = match rngeesus::generate_rand_i8(1, 2) {
             1 => Sprite::from_image(asset_server.load("sprites/bucket_1.png")),
             2 => Sprite::from_image(asset_server.load("sprites/bucket_2.png")),
@@ -246,27 +279,33 @@ impl InGamePlugin {
         }
 
         // initialize and spawn in each player's fighters
-        for player in lobby.port_player_map.iter() {
-            match player.1.clone() {
-                None => (),
-                Some(mut player) => match player.selected_fighter {
-                    None => {
-                        warn!(
-                            "Player currently loaded in has no selected fighter:{:?}, defaulting to random instead",
-                            player
-                        );
+        for (port, player_option) in lobby.port_player_map.iter() {
+            let Some(player) = player_option else {
+                continue;
+            };
 
-                        let random_fighter = fight_resource.get_random_fighter_from_list();
-                        let _ = player.selected_fighter.insert(random_fighter);
-                    }
-                    Some(fighter) => {
-                        info!(
-                            "spawning player:{:?} with selected fighter of :{:?}",
-                            player, fighter
-                        );
-                        fight_resource.spawn_queue.push_back(fighter);
-                    }
-                },
+            match player.selected_fighter.clone() {
+                None => {
+                    panic!(
+                        "Player currently loaded in has no selected fighter:{:?}, defaulting to random instead",
+                        player
+                    );
+
+                    //NOTE: In this case I want to hard crash if we don't have a player set instead
+                    //of randomizing. I think we need to have a character at this point
+                    // let random_fighter = fight_resource.get_random_fighter_from_list();
+                    // let _ = player.selected_fighter.insert(random_fighter);
+                }
+                Some(fighter) => {
+                    info!(
+                        "spawning player:{:?} with selected fighter of :{:?}",
+                        player, fighter
+                    );
+
+                    fight_resource
+                        .spawn_queue
+                        .push_back((port.clone(), fighter));
+                }
             }
         }
     }

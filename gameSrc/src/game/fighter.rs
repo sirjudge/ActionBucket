@@ -7,21 +7,19 @@ pub enum PlayerType {
     CPU,
 }
 
-#[derive(Clone, Debug, Deserialize, Copy)]
+#[derive(Clone, Debug, Deserialize)]
 pub struct FighterStats {
     pub character_id: i16,
     pub base_damage: i8,
-    //NOTE: Might bump this down to i8 in the future
     pub base_weight: i16,
     pub base_speed_multiplier: i8,
     pub health_percent: i16,
     pub lives_remaining: i16,
-    //TODO Columns to add
-    //pub display_name: String or &str
-    //pub sprinte_path: String or &str
+    pub sprite_path: String,
+    pub display_name: String,
 }
 
-#[derive(Component, Clone, Debug, Copy)]
+#[derive(Component, Clone, Debug)]
 pub struct Fighter {
     pub fighter_stats: FighterStats,
 }
@@ -37,7 +35,11 @@ impl Default for Fighter {
                 base_damage: 10,
                 base_weight: 100,
                 base_speed_multiplier: 1,
-                character_id: 30
+                character_id: 30,
+                //TODO: Need to change this eventually to the not found sprite or
+                //something
+                sprite_path: "sprites/bucket_1.png".to_string(),
+                display_name: "Default Fighter".to_string(),
             },
         }
     }
@@ -78,16 +80,13 @@ impl Fighter {
     fn increment_lives(&mut self) {
         match self.fighter_stats.lives_remaining {
             0 => {
-                // Ressurection and move lives to 1?
+                // Resurrection and move lives to 1?
                 // Seems like edge case but should handle it anyways
             }
             _ => self.fighter_stats.lives_remaining += 1,
         };
     }
 }
-
-
-
 
 #[cfg(test)]
 mod fighter_struct_tests {
@@ -123,7 +122,7 @@ mod fighter_struct_tests {
         fighter.increment_lives();
         assert!(fighter.fighter_stats.lives_remaining == (lives_remaining_current + 1));
     }
-    
+
     #[test]
     fn live_decrement_go_down_by_one() {
         let mut fighter = create_fighter();

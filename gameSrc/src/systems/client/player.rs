@@ -59,7 +59,7 @@ impl Display for Player {
             PlayerConnectionType::Host => "Hosting Lobby".to_string(),
         };
 
-        let fighter_string = match self.selected_fighter {
+        let fighter_string = match self.selected_fighter.clone() {
             Some(fighter) => {
                 format!("Fighter id:{:?}", fighter.fighter_stats.character_id).to_string()
             }

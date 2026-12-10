@@ -40,12 +40,10 @@ pub enum ServerAction {
 //scenes brain for the hosting and port management and all that jazz
 // the server should have support for both remote AND local players within the same server so
 // multiple people can play on the same computer or everyone can be on their own machine
-//TODO: I found this crate called `lightyear` which 
-//https://github.com/cBournhonesque/lightyear
+//TODO: I found this crate called `light year` which
+//https://github.com/cBournhonesque/light year
 #[derive(Component)]
 pub struct ServerPlugin;
-
-
 
 /// Responsible for starting the lobby server which handles the networking, channels, and all that.
 /// NOTE: the plugin build() method uses `Lobby::Default()` when initializing
@@ -164,7 +162,7 @@ impl ServerPlugin {
                 .entry(message.player_port.clone())
                 .and_modify(|player_option| match player_option {
                     Some(player) => {
-                        player.selected_fighter = Some(message.fighter);
+                        player.selected_fighter = Some(message.fighter.clone());
                     }
                     None => {
                         error!(

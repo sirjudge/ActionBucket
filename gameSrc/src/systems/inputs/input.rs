@@ -1,8 +1,10 @@
 use std::collections::VecDeque;
 
 use crate::{
-    game::state::GameState, systems::{
-        client::lobby_client::LocalLobbyConfiguration, inputs::{controller_port::PlayerControllerPort, gamepad_reader::InputReader, get_controller_id},
+    systems::{
+        inputs::{
+            controller_port::PlayerControllerPort, get_controller_id,
+        },
     },
 };
 use bevy::{platform::collections::HashMap, prelude::*};
@@ -30,10 +32,6 @@ impl Plugin for InputPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(LocalInputResource::default());
         app.add_systems(Update, Self::detect_connected_gamepads);
-        app.add_systems(
-            Update,
-            Self::controller_handler.run_if(in_state(GameState::InMatch)),
-        );
     }
 }
 

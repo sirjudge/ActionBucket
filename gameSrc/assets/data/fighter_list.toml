@@ -5,6 +5,8 @@ base_weight = 100
 base_speed_multiplier = 4
 lives_remaining = 0
 health_percent = 0
+sprite_path="sprites/PompadourBucket.png"
+display_name = "Pompadour Bucket"
 
 [action_bucket2]
 character_id = 2
@@ -13,6 +15,8 @@ base_weight = 200
 lives_remaining = 0
 health_percent = 0
 base_speed_multiplier = 3
+sprite_path="sprites/bucket_2.png"
+display_name = "Bucket 2"
 
 [action_bucket3]
 character_id = 3
@@ -21,6 +25,8 @@ base_weight = 300
 lives_remaining = 0
 health_percent = 0
 base_speed_multiplier = 2
+sprite_path="sprites/bucket_3.png"
+display_name = "Bucket 3"
 
 [action_bucket4]
 character_id = 4
@@ -29,3 +35,5 @@ base_weight = 400
 lives_remaining = 0
 health_percent = 0
 base_speed_multiplier = 1
+sprite_path="sprites/bucket_4.png"
+display_name = "Bucket 4"

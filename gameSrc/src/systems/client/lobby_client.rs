@@ -1,4 +1,4 @@
-use crate::game::fighter_data_loader::get_fighter_list;
+use crate::game::fighter_data_loader::{get_fighter_by_id, get_fighter_list};
 use crate::systems::client::player::PlayerConnectionType;
 use crate::systems::inputs::controller_port::PlayerControllerPort;
 use crate::{
@@ -91,7 +91,7 @@ impl LobbyClientPlugin {
                 synced = true;
             } else {
                 //Note: This is a very bad state to be in so an explicit crash is
-                //for the best for now. 
+                //for the best for now.
                 panic!(
                     "Expected server state to be started when syncing local server and lobby server"
                 );
@@ -124,13 +124,13 @@ impl LobbyClientPlugin {
         Ok(default_lobby)
     }
 
-    /// Reads the current value of the `SceneState` and toggles/despawns 
+    /// Reads the current value of the `SceneState` and toggles/despawns
     /// the lobby accordingly
     fn display_toggle_on_state_update(
         mut commands: Commands,
         interface_state: ResMut<State<UiState>>,
         lobby_query: Query<Entity, With<LobbyUi>>,
-        local_lobby: ResMut<LocalLobbyConfiguration>
+        local_lobby: ResMut<LocalLobbyConfiguration>,
     ) {
         match lobby_query.single() {
             Ok(lobby_ui) => {
@@ -163,10 +163,7 @@ impl LobbyClientPlugin {
         }
     }
 
-    fn spawn_lobby(
-        mut commands: Commands,
-        mut local_lobby: ResMut<LocalLobbyConfiguration>
-    ) {
+    fn spawn_lobby(mut commands: Commands, mut local_lobby: ResMut<LocalLobbyConfiguration>) {
         commands
             .spawn((
                     Node {
@@ -182,13 +179,6 @@ impl LobbyClientPlugin {
                     LobbyUi,
             ))
             .with_children(|parent| {
-
-                //TODO: Need to bring players in here?
-                let fighter_data = get_fighter_list();
-                let action_bucket_1 = fighter_data[&1i16];
-                let action_bucket_2 = fighter_data[&2i16];
-                let action_bucket_3 = fighter_data[&3i16];
-                let action_bucket_4 = fighter_data[&4i16];
                 parent.spawn((
                         ActionBucket1Button,
                         spawn_button("Action Bucket 1"),
@@ -197,7 +187,7 @@ impl LobbyClientPlugin {
                             info!("action bucket 1 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
                                 player_port: PlayerControllerPort::One,
-                                fighter: action_bucket_1,
+                                fighter: get_fighter_by_id(1i16),
                             });
                         }),
                 ));
@@ -209,7 +199,7 @@ impl LobbyClientPlugin {
                             info!("action bucket 2 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
                                 player_port: PlayerControllerPort::One,
-                                fighter: action_bucket_2,
+                                fighter: get_fighter_by_id(2i16),
                             });
                         }),
                 ));
@@ -221,7 +211,7 @@ impl LobbyClientPlugin {
                             info!("action bucket 3 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
                                 player_port: PlayerControllerPort::One,
-                                fighter: action_bucket_3,
+                                fighter: get_fighter_by_id(3i16),
                             });
                         }),
                 ));
@@ -233,7 +223,7 @@ impl LobbyClientPlugin {
                             info!("action bucket 4 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
                                 player_port: PlayerControllerPort::One,
-                                fighter: action_bucket_4,
+                                fighter: get_fighter_by_id(4i16),
                             });
                         }),
                 ));

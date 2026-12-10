@@ -13,6 +13,8 @@ base_weight = 100
 base_speed_multiplier = 4
 lives_remaining = 0
 health_percent = 0
+sprite_path="sprites/PompadourBucket.png"
+display_name = "Pompadour Bucket"
 
 [action_bucket2]
 character_id = 2
@@ -21,6 +23,8 @@ base_weight = 200
 lives_remaining = 0
 health_percent = 0
 base_speed_multiplier = 3
+sprite_path="sprites/bucket_2.png"
+display_name = "Bucket 2"
 
 [action_bucket3]
 character_id = 3
@@ -29,6 +33,8 @@ base_weight = 300
 lives_remaining = 0
 health_percent = 0
 base_speed_multiplier = 2
+sprite_path="sprites/bucket_3.png"
+display_name = "Bucket 3"
 
 [action_bucket4]
 character_id = 4
@@ -37,7 +43,8 @@ base_weight = 400
 lives_remaining = 0
 health_percent = 0
 base_speed_multiplier = 1
-
+sprite_path="sprites/bucket_4.png"
+display_name = "Bucket 4"
 "#;
 
 #[derive(Debug, serde::Deserialize, bevy::asset::Asset, bevy::reflect::TypePath)]
@@ -95,6 +102,11 @@ pub fn get_fighter_data() -> FighterData {
     }
 }
 
+// fighter: get_fighter_list()[&3i16].clone(),
+pub fn get_fighter_by_id(id: i16) -> Fighter {
+    let fighter_list = get_fighter_list();
+    fighter_list[&id].clone()
+}
 pub fn get_fighter_list() -> HashMap<i16, Fighter>{
     let data = get_fighter_data();
     let mut fighter_list: HashMap<i16, Fighter> = HashMap::new();
@@ -162,6 +174,8 @@ base_weight = 100
 base_speed_multiplier = 4
 lives_remaining = 0
 health_percent = 0
+sprite_path="sprites/PompadourBucket.png"
+display_name = "Pompadour Bucket"
 
 [action_bucket2]
 character_id = 2
@@ -170,6 +184,8 @@ base_weight = 200
 lives_remaining = 0
 health_percent = 0
 base_speed_multiplier = 3
+sprite_path="sprites/PompadourBucket.png"
+display_name = "Pompadour Bucket"
 
 [action_bucket3]
 character_id = 3
@@ -178,6 +194,8 @@ base_weight = 300
 lives_remaining = 0
 health_percent = 0
 base_speed_multiplier = 2
+sprite_path="sprites/PompadourBucket.png"
+display_name = "Pompadour Bucket"
 
 [action_bucket4]
 character_id = 4
@@ -186,6 +204,8 @@ base_weight = 400
 lives_remaining = 0
 health_percent = 0
 base_speed_multiplier = 1
+sprite_path="sprites/PompadourBucket.png"
+display_name = "Pompadour Bucket"
         "#;
         let fighter_data = get_fighter_data_from_toml(toml_string);
         match fighter_data {
@@ -194,21 +214,29 @@ base_speed_multiplier = 1
                 assert_eq!(data.action_bucket1.base_damage, 10);
                 assert_eq!(data.action_bucket1.base_weight, 100);
                 assert_eq!(data.action_bucket1.base_speed_multiplier, 4);
+                assert_eq!(data.action_bucket1.display_name,"Pompadour Bucket");
+                assert_eq!(data.action_bucket1.sprite_path,"sprites/PompadourBucket.png");
 
                 assert_eq!(data.action_bucket2.character_id, 2);
                 assert_eq!(data.action_bucket2.base_damage, 20);
                 assert_eq!(data.action_bucket2.base_weight, 200);
                 assert_eq!(data.action_bucket2.base_speed_multiplier, 3);
+                assert_eq!(data.action_bucket2.display_name,"Pompadour Bucket");
+                assert_eq!(data.action_bucket2.sprite_path,"sprites/PompadourBucket.png");
 
                 assert_eq!(data.action_bucket3.character_id, 3);
                 assert_eq!(data.action_bucket3.base_damage, 30);
                 assert_eq!(data.action_bucket3.base_weight, 300);
                 assert_eq!(data.action_bucket3.base_speed_multiplier, 2);
+                assert_eq!(data.action_bucket3.display_name,"Pompadour Bucket");
+                assert_eq!(data.action_bucket3.sprite_path,"sprites/PompadourBucket.png");
 
                 assert_eq!(data.action_bucket4.character_id, 4);
                 assert_eq!(data.action_bucket4.base_damage, 40);
                 assert_eq!(data.action_bucket4.base_weight, 400);
                 assert_eq!(data.action_bucket4.base_speed_multiplier, 1);
+                assert_eq!(data.action_bucket4.display_name,"Pompadour Bucket");
+                assert_eq!(data.action_bucket4.sprite_path,"sprites/PompadourBucket.png");
             }
             Err(error) => {
                 panic!("Error orcurred during fighter toml data parsing{:?}", error);
