@@ -1,7 +1,7 @@
-use bevy::{log::error, state::state::States};
+use bevy::{ecs::component::Component, log::error, state::state::States};
 use strum_macros::EnumIter;
 
-#[derive(Debug, Default, States, Eq, PartialEq, Hash, Clone, EnumIter)]
+#[derive(Component,Debug, Default, States, Eq, PartialEq, Hash, Clone, EnumIter)]
 #[repr(i8)]
 pub enum PlayerControllerPort {
     #[default]

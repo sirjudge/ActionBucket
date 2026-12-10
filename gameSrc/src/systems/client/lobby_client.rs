@@ -179,51 +179,55 @@ impl LobbyClientPlugin {
                     LobbyUi,
             ))
             .with_children(|parent| {
+                let fighter_1 = get_fighter_by_id(1i16);
                 parent.spawn((
                         ActionBucket1Button,
-                        spawn_button("Action Bucket 1"),
+                        spawn_button(&fighter_1.fighter_stats.display_name),
                         Name::new("ActionBucket1"),
                         observe(move |_activate: On<Activate>, mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage> | {
                             info!("action bucket 1 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
                                 player_port: PlayerControllerPort::One,
-                                fighter: get_fighter_by_id(1i16),
+                                fighter: fighter_1.clone(),
                             });
                         }),
                 ));
+                let fighter_2 = get_fighter_by_id(2i16);
                 parent.spawn((
                         ActionBucket2Button,
-                        spawn_button("Action Bucket 2"),
+                        spawn_button(&fighter_2.fighter_stats.display_name),
                         Name::new("ActionBucket2"),
                         observe(move |_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                             info!("action bucket 2 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
                                 player_port: PlayerControllerPort::One,
-                                fighter: get_fighter_by_id(2i16),
+                                fighter: fighter_2.clone(),
                             });
                         }),
                 ));
+                let fighter_3 = get_fighter_by_id(3i16);
                 parent.spawn((
                         ActionBucket3Button,
                         Name::new("ActionBucket3"),
-                        spawn_button("Action Bucket 3"),
+                        spawn_button(&fighter_3.fighter_stats.display_name),
                         observe(move |_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                             info!("action bucket 3 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
                                 player_port: PlayerControllerPort::One,
-                                fighter: get_fighter_by_id(3i16),
+                                fighter: fighter_3.clone(),
                             });
                         }),
                 ));
+                let fighter_4 = get_fighter_by_id(4i16);
                 parent.spawn((
                         ActionBucket4Button,
                         Name::new("ActionBucket4"),
-                        spawn_button("Action Bucket 4"),
+                        spawn_button(&fighter_4.fighter_stats.display_name),
                         observe(move |_activate: On<Activate> , mut player_change_message_writer: MessageWriter<PlayerCharacterChangeMessage>| {
                             info!("action bucket 4 selected");
                             player_change_message_writer.write(PlayerCharacterChangeMessage {
                                 player_port: PlayerControllerPort::One,
-                                fighter: get_fighter_by_id(4i16),
+                                fighter: fighter_4.clone(),
                             });
                         }),
                 ));

@@ -194,30 +194,26 @@ impl InGamePlugin {
         player_controller_port: PlayerControllerPort,
     ) {
         //TODO: Need to add sprite loading from the input data with sprite path + copy the sprites over
-        let bucket_sprite = match rngeesus::generate_rand_i8(1, 2) {
-            1 => Sprite::from_image(asset_server.load("sprites/bucket_1.png")),
-            2 => Sprite::from_image(asset_server.load("sprites/bucket_2.png")),
-            _ => {
-                //TODO: Should change this to load some kind of "sprite not found" bucket
-                error!("could not load sprite so defaulting to sprite 1");
-                Sprite::from_image(asset_server.load("sprites/bucket_1.png"))
-            }
-        };
+        // let bucket_sprite = match rngeesus::generate_rand_i8(1, 2) {
+        //     1 => Sprite::from_image(asset_server.load("sprites/bucket_1.png")),
+        //     2 => Sprite::from_image(asset_server.load("sprites/bucket_2.png")),
+        //     _ => {
+        //         //TODO: Should change this to load some kind of "sprite not found" bucket
+        //         error!("could not load sprite so defaulting to sprite 1");
+        //         Sprite::from_image(asset_server.load("sprites/bucket_1.png"))
+        //     }
+        // };
 
         let spawn_coords = Self::generate_spawn_coords(window);
-        commands
-            .spawn((
-                Node {
-                    ..Default::default()
-                },
-                bucket_sprite,
-                fighter,
-            ))
-            .insert(Transform::from_xyz(
-                spawn_coords.x,
-                spawn_coords.y,
-                spawn_coords.z,
-            ));
+        commands.spawn((
+            Node {
+                ..Default::default()
+            },
+            Sprite::from_image(asset_server.load(fighter.fighter_stats.sprite_path.clone())),
+            fighter,
+            player_controller_port,
+            Transform::from_xyz(spawn_coords.x, spawn_coords.y, spawn_coords.z),
+        ));
     }
 
     fn generate_spawn_coords(window: Single<&Window>) -> Vec3 {
