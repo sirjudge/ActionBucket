@@ -15,6 +15,8 @@ use bevy::{
     ui::Node,
 };
 
+
+
 #[derive(Component)]
 pub struct ServerInfoUi;
 
@@ -23,6 +25,9 @@ pub struct ServerLobbyInfoUi;
 
 #[derive(Component)]
 pub struct LocalLobbyInfoUi;
+
+#[derive(Component)]
+pub struct PlayerCoordsTextValue;
 
 #[derive(Component)]
 pub struct GameStateTextValue;

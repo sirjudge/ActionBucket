@@ -1,12 +1,15 @@
 use bevy::prelude::*;
 
 use crate::{
-    game::state::{GameState, UiState},
+    game::{
+        map::MapPlugin,
+        state::{GameState, UiState},
+    },
     systems::{
         MenuSwapPlugin,
         client::{
-            debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyClientPlugin,
-            cursor::CursorPlugin,
+            cursor::CursorPlugin, debug::DebugPlugin, in_game::InGamePlugin,
+            lobby_client::LobbyClientPlugin,
         },
         inputs::input::InputPlugin,
         main_menu::MainMenuPlugin,
@@ -42,7 +45,6 @@ impl Plugin for AppPlugin {
         app.insert_state(UiState::MainMenu)
             .insert_state(GameState::Initializing);
 
-
         // We explicitly add the input plugin first and then the everything else to ensure we have
         // properly initialized any input related resource before all else to ensure inpurs are
         // properly initialized
@@ -54,11 +56,11 @@ impl Plugin for AppPlugin {
             CursorPlugin,
             MainMenuPlugin,
             MenuSwapPlugin,
-            InGamePlugin,
             DebugPlugin,
             ServerPlugin,
         ));
 
+        app.add_plugins((InGamePlugin, MapPlugin));
         // app.configure_sets(Update, (AppSystems::Update,).chain());
 
         // Spawn the main camera.

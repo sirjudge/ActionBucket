@@ -104,9 +104,9 @@ impl CursorPlugin {
         // else spawn a new cursor with the connected port
         for (_, connected_port) in local_input_resource.controller_to_port_map.iter() {
             for port in cursor_query {
-                if port.eq(connected_port){
+                if port.eq(connected_port) {
                     // already spawned
-                    continue; 
+                    continue;
                 }
             }
             commands.spawn((
@@ -197,17 +197,15 @@ impl CursorPlugin {
                 }
             }
 
-            // if we don't have a controller match then we want to despawn 
-            // the cursor with the port associated else move to the newt cursor 
+            // if we don't have a controller match then we want to despawn
+            // the cursor with the port associated else move to the newt cursor
 
             if match_found {
                 // Do nothing
-            }
-            else {
+            } else {
                 // despawn the current cursor entity
                 commands.entity(cursor_entity).despawn();
             }
-            
         }
     }
 }

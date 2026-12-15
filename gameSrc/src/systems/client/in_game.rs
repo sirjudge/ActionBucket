@@ -1,20 +1,20 @@
 use crate::{
     game::{
-        fighter::Fighter, fighter_actions::FighterAction, fighter_data_loader::get_fighter_list,
+        fighter::Fighter,
+        fighter_actions::FighterAction,
+        fighter_data_loader::get_fighter_list,
+        map::{MapAction, MapMessage},
         state::GameState,
     },
-    infra::constants::{BASE_PLAYER_JUMP, BASE_PLAYER_SPEED},
+    infra::constants::BASE_PLAYER_SPEED,
     systems::{
-        inputs::{
-            controller_port::PlayerControllerPort, get_controller_id, input::LocalInputResource,
-        },
+        inputs::controller_port::PlayerControllerPort,
         server::{server_resource::ServerResource, server_state::ServerState},
     },
 };
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use std::collections::VecDeque;
-
 
 #[derive(Component)]
 pub struct InGamePlugin;
@@ -50,14 +50,10 @@ impl Plugin for InGamePlugin {
 
         app.add_systems(
             Update,
-            (
-                Self::spawn_queue,
-                Self::input_message_reader,
-            )
+            (Self::spawn_queue, Self::input_message_reader)
                 .chain()
                 .run_if(in_state(GameState::InMatch)),
         );
-
     }
 }
 
@@ -74,9 +70,9 @@ impl InGamePlugin {
         mut fighters: Query<(&PlayerControllerPort, &Fighter, &mut Transform)>,
         mut input_message_reader: MessageReader<InGameInputMessage>,
         time: Res<Time>,
-        server_state: Res<State<ServerState>>
+        server_state: Res<State<ServerState>>,
     ) {
-        if !server_state.eq(&ServerState::Started){
+        if !server_state.eq(&ServerState::Started) {
             // todo!("handling in game inputs when the server is not already started locally is not currently supported");
             return;
         }
@@ -97,6 +93,13 @@ impl InGamePlugin {
                         let speed =
                             BASE_PLAYER_SPEED * fighter.fighter_stats.base_speed_multiplier as f32;
                         transform.translation += (dir * speed * time.delta_secs()).extend(0.0);
+
+                        info!(
+                            "moved player to ({},{}, {})",
+                            transform.translation.x,
+                            transform.translation.y,
+                            transform.translation.z
+                        );
                     }
                 }
                 other => debug!("Unhandled action {:?} for {:?}", other, message.player_port),
@@ -123,11 +126,9 @@ impl InGamePlugin {
         player_controller_port: PlayerControllerPort,
     ) {
         let spawn_coords = Self::generate_spawn_coords(window);
+        let fighter_sprite_path = fighter.fighter_stats.sprite_path.clone();
         commands.spawn((
-            Node {
-                ..Default::default()
-            },
-            Sprite::from_image(asset_server.load(fighter.fighter_stats.sprite_path.clone())),
+            Sprite::from_image(asset_server.load(fighter_sprite_path)),
             fighter,
             player_controller_port,
             Transform::from_xyz(spawn_coords.x, spawn_coords.y, spawn_coords.z),
@@ -156,14 +157,20 @@ impl InGamePlugin {
         mut next_match_state: ResMut<NextState<MatchState>>,
         fight_resource: ResMut<FightResource>,
         lobby: ResMut<ServerResource>,
+        mut spawn_map_message_writer: MessageWriter<MapMessage>,
     ) {
         match game_state.get() {
-            &GameState::MatchStarting => {
+            GameState::MatchStarting => {
                 match match_state.get() {
                     MatchState::Uninitialized => {
                         //initialize
                         info!("starting match initialization");
                         Self::initialize_match(fight_resource, lobby);
+
+                        //TODO: send spawn map message here
+                        spawn_map_message_writer.write(MapMessage {
+                            action: MapAction::Spawn,
+                        });
 
                         info!("completed match initialization, updating game states");
                         next_game_state.set(GameState::InMatch);
@@ -176,6 +183,11 @@ impl InGamePlugin {
                         // Do Nothing
                     }
                 }
+            }
+            GameState::GameOver => {
+                spawn_map_message_writer.write(MapMessage {
+                    action: MapAction::Despawn,
+                });
             }
             _ => {
                 // Do Nothing
