@@ -11,7 +11,7 @@ pub enum PlayerType {
 pub struct FighterStats {
     pub character_id: i16,
     pub base_damage: i8,
-    pub base_weight: i16,
+    pub base_weight: f32,
     pub base_speed_multiplier: i8,
     pub health_percent: i16,
     pub lives_remaining: i16,
@@ -33,7 +33,7 @@ impl Default for Fighter {
                 health_percent: 0,
                 lives_remaining: 3,
                 base_damage: 10,
-                base_weight: 100,
+                base_weight: 100.0,
                 base_speed_multiplier: 1,
                 character_id: 30,
                 //TODO: Need to change this eventually to the not found sprite or

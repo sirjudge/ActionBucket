@@ -245,6 +245,14 @@ impl InputPlugin {
                 movement: Some(left_stick.clamp_length_max(1.0)),
             });
         }
+        else {
+            message_writer.write(InGameInputMessage {
+                fighter_action: FighterAction::Movement,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement:None,
+            });
+        }
 
         let right_stick = gamepad.right_stick();
         if right_stick.length() > AXIS_DEADZONE {
@@ -253,6 +261,14 @@ impl InputPlugin {
                 controller_id: controller_id.clone(),
                 player_port: player_port.clone(),
                 movement: Some(right_stick.clamp_length_max(1.0)),
+            });
+        }
+        else {
+            message_writer.write(InGameInputMessage {
+                fighter_action: FighterAction::RightStick,
+                controller_id: controller_id.clone(),
+                player_port: player_port.clone(),
+                movement: None,
             });
         }
     }

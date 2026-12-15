@@ -5,14 +5,12 @@ use crate::{
         fighter_data_loader::get_fighter_list,
         map::{MapAction, MapMessage},
         state::GameState,
-    },
-    infra::constants::BASE_PLAYER_SPEED,
-    systems::{
+    }, infra::constants::{BASE_PLAYER_JUMP, BASE_PLAYER_SPEED}, systems::{
         inputs::controller_port::PlayerControllerPort,
         server::{server_resource::ServerResource, server_state::ServerState},
     },
 };
-use avian2d::{collision::collider::Collider, dynamics::rigid_body::RigidBody};
+use avian2d::{collision::collider::Collider, dynamics::rigid_body::{Friction, GravityScale, LinearVelocity, RigidBody}, interpolation::TransformInterpolation};
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use std::collections::VecDeque;
@@ -68,9 +66,8 @@ pub struct InGameInputMessage {
 
 impl InGamePlugin {
     fn input_message_reader(
-        mut fighters: Query<(&PlayerControllerPort, &Fighter, &mut Transform)>,
+        mut fighters: Query<(&PlayerControllerPort, &Fighter, &mut LinearVelocity)>,
         mut input_message_reader: MessageReader<InGameInputMessage>,
-        time: Res<Time>,
         server_state: Res<State<ServerState>>,
     ) {
         if !server_state.eq(&ServerState::Started) {
@@ -80,7 +77,7 @@ impl InGamePlugin {
 
         for message in input_message_reader.read() {
             info!("Received input message:{:?}", message);
-            let Some((_, fighter, mut transform)) = fighters
+            let Some((_, fighter, mut linear_velocity)) = fighters
                 .iter_mut()
                 .find(|(port, _, _)| **port == message.player_port)
             else {
@@ -93,15 +90,14 @@ impl InGamePlugin {
                     if let Some(dir) = message.movement {
                         let speed =
                             BASE_PLAYER_SPEED * fighter.fighter_stats.base_speed_multiplier as f32;
-                        transform.translation += (dir * speed * time.delta_secs()).extend(0.0);
-
-                        info!(
-                            "moved player to ({},{}, {})",
-                            transform.translation.x,
-                            transform.translation.y,
-                            transform.translation.z
-                        );
+                        linear_velocity.x = dir.x * speed;
                     }
+                    else {
+                        linear_velocity.x = 0.0;
+                    }
+                }
+                FighterAction::Jump => {
+                    linear_velocity.y = BASE_PLAYER_JUMP;
                 }
                 other => debug!("Unhandled action {:?} for {:?}", other, message.player_port),
             }
@@ -126,6 +122,8 @@ impl InGamePlugin {
         window: Single<&Window>,
         player_controller_port: PlayerControllerPort,
     ) {
+
+        let fighter_weight = 10.0 * fighter.fighter_stats.base_weight;
         let spawn_coords = Self::generate_spawn_coords(window);
         let fighter_sprite_path = fighter.fighter_stats.sprite_path.clone();
         commands.spawn((
@@ -138,6 +136,11 @@ impl InGamePlugin {
             //our sprites are 64px by 64 px as the base size so this circle probably covers maybe
             //enough?
             Collider::circle(32.0),
+            TransformInterpolation,
+            LinearVelocity::ZERO,
+            //TODO: These will be good to tweak as needed
+            Friction::new(0.5),
+            GravityScale(fighter_weight),
         ));
     }
 
