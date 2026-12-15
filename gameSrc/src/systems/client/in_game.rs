@@ -12,6 +12,7 @@ use crate::{
         server::{server_resource::ServerResource, server_state::ServerState},
     },
 };
+use avian2d::{collision::collider::Collider, dynamics::rigid_body::RigidBody};
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use std::collections::VecDeque;
@@ -132,6 +133,11 @@ impl InGamePlugin {
             fighter,
             player_controller_port,
             Transform::from_xyz(spawn_coords.x, spawn_coords.y, spawn_coords.z),
+            RigidBody::Dynamic,
+            //TODO: Need to figure out a better collider than just this. 
+            //our sprites are 64px by 64 px as the base size so this circle probably covers maybe
+            //enough?
+            Collider::circle(32.0),
         ));
     }
 

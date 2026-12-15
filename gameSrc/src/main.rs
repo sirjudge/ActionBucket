@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use avian2d::PhysicsPlugins;
 
 use crate::{
     game::{
@@ -48,7 +49,7 @@ impl Plugin for AppPlugin {
         // We explicitly add the input plugin first and then the everything else to ensure we have
         // properly initialized any input related resource before all else to ensure inpurs are
         // properly initialized
-        app.add_plugins(InputPlugin);
+        app.add_plugins((PhysicsPlugins::default(), InputPlugin));
 
         app.add_plugins((
             infra::audio::plugin,
