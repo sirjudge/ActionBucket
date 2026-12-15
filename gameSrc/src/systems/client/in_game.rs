@@ -5,12 +5,12 @@ use crate::{
         fighter_data_loader::get_fighter_list,
         map::{MapAction, MapMessage},
         state::GameState,
-    }, infra::constants::{BASE_PLAYER_JUMP, BASE_PLAYER_SPEED}, systems::{
+    }, infra::constants::{BASE_PLAYER_JUMP, BASE_PLAYER_SPEED, GRAVITY}, systems::{
         inputs::controller_port::PlayerControllerPort,
         server::{server_resource::ServerResource, server_state::ServerState},
     },
 };
-use avian2d::{collision::collider::Collider, dynamics::rigid_body::{Friction, GravityScale, LinearVelocity, RigidBody}, interpolation::TransformInterpolation};
+use avian2d::{collision::collider::Collider, dynamics::rigid_body::{Friction, GravityScale, LinearVelocity, LockedAxes, RigidBody}, interpolation::TransformInterpolation};
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use std::collections::VecDeque;
@@ -87,10 +87,10 @@ impl InGamePlugin {
 
             match message.fighter_action {
                 FighterAction::Movement => {
-                    if let Some(dir) = message.movement {
+                    if let Some(direction_vector) = message.movement {
                         let speed =
                             BASE_PLAYER_SPEED * fighter.fighter_stats.base_speed_multiplier as f32;
-                        linear_velocity.x = dir.x * speed;
+                        linear_velocity.x = direction_vector.x * speed;
                     }
                     else {
                         linear_velocity.x = 0.0;
@@ -115,6 +115,9 @@ impl InGamePlugin {
         }
     }
 
+    //TODO: Need to figure out a better collider than just this. 
+    //our sprites are 64px by 64 px as the base size so this circle probably covers maybe
+    //enough?
     fn spawn_fighter(
         fighter: Fighter,
         mut commands: Commands,
@@ -122,22 +125,20 @@ impl InGamePlugin {
         window: Single<&Window>,
         player_controller_port: PlayerControllerPort,
     ) {
-
-        let fighter_weight = 10.0 * fighter.fighter_stats.base_weight;
+        let fighter_weight = GRAVITY * fighter.fighter_stats.base_weight;
         let spawn_coords = Self::generate_spawn_coords(window);
         let fighter_sprite_path = fighter.fighter_stats.sprite_path.clone();
+
         commands.spawn((
             Sprite::from_image(asset_server.load(fighter_sprite_path)),
             fighter,
             player_controller_port,
             Transform::from_xyz(spawn_coords.x, spawn_coords.y, spawn_coords.z),
             RigidBody::Dynamic,
-            //TODO: Need to figure out a better collider than just this. 
-            //our sprites are 64px by 64 px as the base size so this circle probably covers maybe
-            //enough?
             Collider::circle(32.0),
             TransformInterpolation,
             LinearVelocity::ZERO,
+            LockedAxes::ROTATION_LOCKED,
             //TODO: These will be good to tweak as needed
             Friction::new(0.5),
             GravityScale(fighter_weight),

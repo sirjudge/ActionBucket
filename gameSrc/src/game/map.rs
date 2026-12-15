@@ -58,12 +58,12 @@ impl MapPlugin {
                         Stage,
                         Transform::from_xyz(0.0, -600.0, -5.0),
                         Visibility::Visible,
+                        RigidBody::Static,
                         children![(
                             StageBase,
                             Mesh2d(meshes.add(Rectangle::new(800.0, 100.0))),
                             MeshMaterial2d(materials.add(ColorMaterial::from_color(DARK_CYAN))),
                             Collider::rectangle(800.0, 100.0),
-                            RigidBody::Static
                         )],
                     ));
                 }

@@ -1,7 +1,13 @@
 use crate::systems::inputs::{controller_port::PlayerControllerPort, input::LocalInputResource};
-use bevy::prelude::*;
+use bevy::{
+    camera::RenderTarget,
+    picking::pointer::{Location, PointerAction, PointerButton, PointerId, PointerInput},
+    prelude::*,
+    window::PrimaryWindow,
+};
+use uuid::Uuid;
 
-pub const CURSOR_SPEED: f32 = 100.0;
+pub const CURSOR_SPEED: f32 = 500.0;
 
 #[derive(Debug)]
 pub enum CursorAction {
@@ -19,6 +25,12 @@ pub struct CursorInputMessage {
 #[derive(Component)]
 pub struct Cursor;
 
+#[derive(Component, Clone, Copy, Debug)]
+struct CursorPointer(PointerId);
+
+#[derive(Component)]
+struct PendingPointerRelease(Location);
+
 #[derive(Component)]
 pub struct CursorPlugin;
 
@@ -30,8 +42,10 @@ impl Plugin for CursorPlugin {
             (
                 Self::spawn_cursor_from_controller_event,
                 Self::despawn_unconnected_controller,
+                Self::send_pending_cursor_releases,
                 Self::cursor_input,
-            ),
+            )
+                .chain(),
         );
     }
 }
@@ -40,35 +54,100 @@ impl Plugin for CursorPlugin {
 //determine if that's working as intended. Might want to change that to read from the controller
 //connection event firing bevy provides
 impl CursorPlugin {
+    fn cursor_location(
+        cursor_translation: Vec3,
+        camera_query: &Query<(&Camera, &GlobalTransform, &RenderTarget), With<Camera2d>>,
+        primary_window_query: &Query<Entity, With<PrimaryWindow>>,
+    ) -> Option<Location> {
+        let (camera, camera_transform, render_target) = camera_query.single().ok()?;
+        let primary_window = primary_window_query.single().ok()?;
+
+        let target = render_target.normalize(Some(primary_window))?;
+        let position = camera
+            .world_to_viewport(camera_transform, cursor_translation)
+            .ok()?;
+
+        Some(Location { target, position })
+    }
     fn cursor_input(
         mut cursor_input_message_reader: MessageReader<CursorInputMessage>,
-        mut cursor_query: Query<(&PlayerControllerPort, &mut Transform), With<Cursor>>,
+        mut commands: Commands,
+        mut cursor_query: Query<
+            (
+                Entity,
+                &PlayerControllerPort,
+                &CursorPointer,
+                &mut Transform,
+            ),
+            With<Cursor>,
+        >,
+        mut pointer_input_writer: MessageWriter<PointerInput>,
+        camera_query: Query<(&Camera, &GlobalTransform, &RenderTarget), With<Camera2d>>,
+        primary_window_query: Query<Entity, With<PrimaryWindow>>,
         time: Res<Time>,
     ) {
         for message in cursor_input_message_reader.read() {
-            let Some((player_port, mut cursor_transform)) = cursor_query
+            let Some((cursor_entity, _, cursor_pointer, mut cursor_transform)) = cursor_query
                 .iter_mut()
-                .find(|(port, _)| **port == message.player_port)
+                .find(|(_, port, _, _)| **port == message.player_port)
             else {
-                error!(
+                warn!(
                     "did not find a cursor attached to port:{:?} for cursor input {:?}",
                     message.player_port, message.cursor_action
                 );
-                return;
+                continue;
+            };
+            let Some(current_location) = Self::cursor_location(
+                cursor_transform.translation,
+                &camera_query,
+                &primary_window_query,
+            ) else {
+                warn!(
+                    "could not convert cursor location to viewport location for port {:?}",
+                    message.player_port
+                );
+                continue;
             };
 
             match message.cursor_action {
                 CursorAction::Accept => {
-                    info!(
-                        "registered accept action from port:{:?}",
-                        message.player_port
-                    );
-                    todo!("accept action in cursor input is not yet implemented");
+                    // `input.rs` currently sends movement with Accept too; ignore it here.
+                    pointer_input_writer.write(PointerInput::new(
+                        cursor_pointer.0,
+                        current_location.clone(),
+                        PointerAction::Press(PointerButton::Primary),
+                    ));
+
+                    // Release next frame so Bevy emits PointerClick against the
+                    // hover map produced after this press.
+                    commands
+                        .entity(cursor_entity)
+                        .insert(PendingPointerRelease(current_location));
                 }
                 CursorAction::Move => match message.movement {
                     Some(movement_vector) => {
                         cursor_transform.translation +=
                             (movement_vector * CURSOR_SPEED * time.delta_secs()).extend(0.0);
+
+                        let Some(new_location) = Self::cursor_location(
+                            cursor_transform.translation,
+                            &camera_query,
+                            &primary_window_query,
+                        ) else {
+                            warn!(
+                                "could not convert updated cursor position for port {:?}",
+                                message.player_port
+                            );
+                            continue;
+                        };
+
+                        pointer_input_writer.write(PointerInput::new(
+                            cursor_pointer.0,
+                            new_location.clone(),
+                            PointerAction::Move {
+                                delta: new_location.position - current_location.position,
+                            },
+                        ));
                     }
                     None => {
                         error!(
@@ -81,51 +160,88 @@ impl CursorPlugin {
         }
     }
 
+    fn send_pending_cursor_releases(
+        mut commands: Commands,
+        mut pointer_input_writer: MessageWriter<PointerInput>,
+        pending_query: Query<(Entity, &CursorPointer, &PendingPointerRelease)>,
+    ) {
+        for (cursor_entity, cursor_pointer, pending_release) in pending_query.iter() {
+            pointer_input_writer.write(PointerInput::new(
+                cursor_pointer.0,
+                pending_release.0.clone(),
+                PointerAction::Release(PointerButton::Primary),
+            ));
+
+            commands
+                .entity(cursor_entity)
+                .remove::<PendingPointerRelease>();
+        }
+    }
+
     fn spawn_cursor_from_controller_event(
         local_input_resource: Res<LocalInputResource>,
         mut commands: Commands,
         cursor_query: Query<&PlayerControllerPort, With<Cursor>>,
         asset_server: Res<AssetServer>,
+        mut pointer_input_writer: MessageWriter<PointerInput>,
+        camera_query: Query<(&Camera, &GlobalTransform, &RenderTarget), With<Camera2d>>,
+        primary_window_query: Query<Entity, With<PrimaryWindow>>,
     ) {
         // bail early if the input resource hasn't changed
         // if !local_input_resource.is_changed() {
         //     debug!("local input hasn't changed in spawn cursor from controllers mapped");
         //     return;
         // }
-        //
         // bail early if we haven't mapped any controllers
         if local_input_resource.controller_to_port_map.is_empty() {
             debug!("no local inputs mapped, bailing early");
             return;
         }
 
-        // loop over ports
-        // if we match the connected port we've already spawned and bail early
-        // else spawn a new cursor with the connected port
         for (_, connected_port) in local_input_resource.controller_to_port_map.iter() {
-            for port in cursor_query {
-                if port.eq(connected_port) {
-                    // already spawned
-                    continue;
-                }
+            let already_spawned = cursor_query.iter().any(|port| port == connected_port);
+            if already_spawned {
+                continue;
             }
+
+            let pointer_id = PointerId::Custom(Uuid::new_v4());
+
             commands.spawn((
                 Node {
                     flex_direction: FlexDirection::Row,
                     ..default()
                 },
                 Cursor,
+                CursorPointer(pointer_id),
                 Sprite::from_image(asset_server.load("sprites/cursor.png")),
+                Transform::default(),
                 connected_port.clone(),
-                children![(
-                    Node {
-                        width: px(100),
-                        height: px(100),
-                        ..default()
-                    },
-                    Self::get_port_icon_path_from_port(connected_port, &asset_server)
-                )],
+                children![
+                    (
+                        Node {
+                            width: px(100),
+                            height: px(100),
+                            ..default()
+                        },
+                        Self::get_port_icon_path_from_port(connected_port, &asset_server),
+                    ),
+                    (
+                        pointer_id, // <-- registers this as a real picking pointer
+                        Name::new(format!("Gamepad cursor pointer {:?}", connected_port)),
+                    ),
+                ],
             ));
+
+            // Seed initial location so picking has a position before first move.
+            if let Some(location) =
+                Self::cursor_location(Vec3::ZERO, &camera_query, &primary_window_query)
+            {
+                pointer_input_writer.write(PointerInput::new(
+                    pointer_id,
+                    location,
+                    PointerAction::Move { delta: Vec2::ZERO },
+                ));
+            }
         }
     }
 

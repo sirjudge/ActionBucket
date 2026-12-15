@@ -32,3 +32,8 @@ I find myself in a constant state of renaming things but I'm content in where I'
 All of this is in preparation for handling user input and syncing to and from the server. I found a crate that someone else wrote that looks like it might be pretty cool to see and perhaps maybe also has roll back support; a project called [lightyear](https://github.com/cBournhonesque/lightyear).
 
 The current task at hand is to take user input (keyboard/mouse, gamepad, different gamepad, and so forth) and translate it to a player mapping. Probably something like controller handler > input handler > port/Player mapping > game do thing.
+
+# 12/15/2026 03:29:2026
+I've just finished getting the base level infrastructure for reading controller inputs and translating them to a pointer so each local controller can independently control the menu.
+
+Next steps involve a lot of testing on character input design for moves and pointers

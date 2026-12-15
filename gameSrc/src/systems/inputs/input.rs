@@ -2,14 +2,13 @@ use std::collections::VecDeque;
 
 use crate::{
     game::{fighter_actions::FighterAction, state::GameState},
-    infra::constants::{AXIS_DEADZONE, BASE_PLAYER_JUMP},
+    infra::constants::AXIS_DEADZONE,
     systems::{
         client::{
-            cursor::{Cursor, CursorAction, CursorInputMessage},
+            cursor::{CursorAction, CursorInputMessage},
             in_game::InGameInputMessage,
         },
         inputs::{controller_port::PlayerControllerPort, get_controller_id},
-        server::server_state::ServerState,
     },
 };
 use bevy::{platform::collections::HashMap, prelude::*};
@@ -174,7 +173,7 @@ impl InputPlugin {
                 fighter_action: FighterAction::Jump,
                 controller_id: controller_id.clone(),
                 player_port: player_port.clone(),
-                movement: Some(Vec2::new(0.0, BASE_PLAYER_JUMP)),
+                movement: None,
             });
         }
         if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::West) {
@@ -244,13 +243,12 @@ impl InputPlugin {
                 player_port: player_port.clone(),
                 movement: Some(left_stick.clamp_length_max(1.0)),
             });
-        }
-        else {
+        } else {
             message_writer.write(InGameInputMessage {
                 fighter_action: FighterAction::Movement,
                 controller_id: controller_id.clone(),
                 player_port: player_port.clone(),
-                movement:None,
+                movement: None,
             });
         }
 
@@ -262,8 +260,7 @@ impl InputPlugin {
                 player_port: player_port.clone(),
                 movement: Some(right_stick.clamp_length_max(1.0)),
             });
-        }
-        else {
+        } else {
             message_writer.write(InGameInputMessage {
                 fighter_action: FighterAction::RightStick,
                 controller_id: controller_id.clone(),
@@ -273,7 +270,7 @@ impl InputPlugin {
         }
     }
 
-    fn cursor_input(
+    fn menu_input(
         gamepad: &Gamepad,
         controller_id: String,
         player_port: PlayerControllerPort,
@@ -284,7 +281,15 @@ impl InputPlugin {
             message_writer.write(CursorInputMessage {
                 movement: Some(left_stick.clamp_length_max(1.0)),
                 cursor_action: CursorAction::Move,
-                player_port,
+                player_port: player_port.clone(),
+            });
+        }
+
+        if gamepad.just_pressed(GamepadButton::South) {
+            message_writer.write(CursorInputMessage {
+                movement: Some(left_stick.clamp_length_max(1.0)),
+                cursor_action: CursorAction::Accept,
+                player_port: player_port.clone(),
             });
         }
     }
@@ -311,7 +316,7 @@ impl InputPlugin {
                                 //DO NOTHING
                             }
                             GameState::Menu => {
-                                Self::cursor_input(
+                                Self::menu_input(
                                     gamepad,
                                     controller_id,
                                     local_port.clone(),

@@ -212,28 +212,28 @@ display_name = "Pompadour Bucket"
             Ok(data) => {
                 assert_eq!(data.action_bucket1.character_id, 1);
                 assert_eq!(data.action_bucket1.base_damage, 10);
-                assert_eq!(data.action_bucket1.base_weight, 100);
+                assert_eq!(data.action_bucket1.base_weight, 100.0);
                 assert_eq!(data.action_bucket1.base_speed_multiplier, 4);
                 assert_eq!(data.action_bucket1.display_name,"Pompadour Bucket");
                 assert_eq!(data.action_bucket1.sprite_path,"sprites/PompadourBucket.png");
 
                 assert_eq!(data.action_bucket2.character_id, 2);
                 assert_eq!(data.action_bucket2.base_damage, 20);
-                assert_eq!(data.action_bucket2.base_weight, 200);
+                assert_eq!(data.action_bucket2.base_weight, 200.0);
                 assert_eq!(data.action_bucket2.base_speed_multiplier, 3);
                 assert_eq!(data.action_bucket2.display_name,"Pompadour Bucket");
                 assert_eq!(data.action_bucket2.sprite_path,"sprites/PompadourBucket.png");
 
                 assert_eq!(data.action_bucket3.character_id, 3);
                 assert_eq!(data.action_bucket3.base_damage, 30);
-                assert_eq!(data.action_bucket3.base_weight, 300);
+                assert_eq!(data.action_bucket3.base_weight, 300.0);
                 assert_eq!(data.action_bucket3.base_speed_multiplier, 2);
                 assert_eq!(data.action_bucket3.display_name,"Pompadour Bucket");
                 assert_eq!(data.action_bucket3.sprite_path,"sprites/PompadourBucket.png");
 
                 assert_eq!(data.action_bucket4.character_id, 4);
                 assert_eq!(data.action_bucket4.base_damage, 40);
-                assert_eq!(data.action_bucket4.base_weight, 400);
+                assert_eq!(data.action_bucket4.base_weight, 400.0);
                 assert_eq!(data.action_bucket4.base_speed_multiplier, 1);
                 assert_eq!(data.action_bucket4.display_name,"Pompadour Bucket");
                 assert_eq!(data.action_bucket4.sprite_path,"sprites/PompadourBucket.png");

@@ -6,4 +6,4 @@ pub const DEFAULT_STICK_DEADZONE: f32 = 0.25;
 pub const BASE_PLAYER_SPEED: f32 = 150.0;
 pub const BASE_PLAYER_JUMP: f32 = 500.0;
 pub const AXIS_DEADZONE: f32 = 0.05;
-
+pub const GRAVITY: f32 = 2.0;
