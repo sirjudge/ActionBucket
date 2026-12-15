@@ -1,4 +1,4 @@
-use crate::game::fighter_data_loader::{get_fighter_by_id, get_fighter_list};
+use crate::game::fighter_data_loader::get_fighter_by_id;
 use crate::systems::client::player::PlayerConnectionType;
 use crate::systems::inputs::controller_port::PlayerControllerPort;
 use crate::{

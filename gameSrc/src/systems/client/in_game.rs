@@ -3,7 +3,7 @@ use crate::{
         fighter::Fighter, fighter_actions::FighterAction, fighter_data_loader::get_fighter_list,
         state::GameState,
     },
-    infra::constants::BASE_PLAYER_SPEED,
+    infra::constants::{BASE_PLAYER_JUMP, BASE_PLAYER_SPEED},
     systems::{
         inputs::{
             controller_port::PlayerControllerPort, get_controller_id, input::LocalInputResource,
@@ -11,8 +11,8 @@ use crate::{
         server::{server_resource::ServerResource, server_state::ServerState},
     },
 };
+use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
-use bevy::{math::ops::abs, platform::collections::HashMap};
 use std::collections::VecDeque;
 
 const AXIS_DEADZONE: f32 = 0.05;
@@ -79,7 +79,6 @@ impl InGamePlugin {
         time: Res<Time>,
     ) {
         for message in input_message_reader.read() {
-            // let time_delta = time.delta_secs();
             info!("Received input message:{:?}", message);
             let Some((_, fighter, mut transform)) = fighters
                 .iter_mut()
@@ -130,7 +129,7 @@ impl InGamePlugin {
                 fighter_action: FighterAction::Jump,
                 controller_id: controller_id.clone(),
                 player_port: player_port.clone(),
-                movement: None,
+                movement: Some(Vec2::new(0.0, BASE_PLAYER_JUMP)),
             });
         }
         if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::West) {

@@ -1,8 +1,16 @@
 use bevy::prelude::*;
 
 use crate::{
-    game::state::{GameState, UiState}, systems::{
-        MenuSwapPlugin, client::{debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyClientPlugin}, inputs::input::InputPlugin, main_menu::MainMenuPlugin, server::server::ServerPlugin,
+    game::state::{GameState, UiState},
+    systems::{
+        MenuSwapPlugin,
+        client::{
+            debug::DebugPlugin, in_game::InGamePlugin, lobby_client::LobbyClientPlugin,
+            cursor::CursorPlugin,
+        },
+        inputs::input::InputPlugin,
+        main_menu::MainMenuPlugin,
+        server::server::ServerPlugin,
     },
 };
 
@@ -37,12 +45,13 @@ impl Plugin for AppPlugin {
         app.add_plugins((
             infra::audio::plugin,
             LobbyClientPlugin,
+            CursorPlugin,
             MainMenuPlugin,
             MenuSwapPlugin,
             InGamePlugin,
             DebugPlugin,
             ServerPlugin,
-            InputPlugin, 
+            InputPlugin,
         ));
 
         // app.configure_sets(Update, (AppSystems::Update,).chain());
