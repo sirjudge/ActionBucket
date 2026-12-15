@@ -42,6 +42,12 @@ impl Plugin for AppPlugin {
         app.insert_state(UiState::MainMenu)
             .insert_state(GameState::Initializing);
 
+
+        // We explicitly add the input plugin first and then the everything else to ensure we have
+        // properly initialized any input related resource before all else to ensure inpurs are
+        // properly initialized
+        app.add_plugins(InputPlugin);
+
         app.add_plugins((
             infra::audio::plugin,
             LobbyClientPlugin,
@@ -51,7 +57,6 @@ impl Plugin for AppPlugin {
             InGamePlugin,
             DebugPlugin,
             ServerPlugin,
-            InputPlugin,
         ));
 
         // app.configure_sets(Update, (AppSystems::Update,).chain());

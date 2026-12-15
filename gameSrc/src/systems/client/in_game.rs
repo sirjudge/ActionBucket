@@ -15,7 +15,6 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use std::collections::VecDeque;
 
-const AXIS_DEADZONE: f32 = 0.05;
 
 #[derive(Component)]
 pub struct InGamePlugin;
@@ -40,7 +39,7 @@ pub enum MatchState {
 
 impl Plugin for InGamePlugin {
     fn build(&self, app: &mut App) {
-        app.add_message::<InputMessage>();
+        app.add_message::<InGameInputMessage>();
 
         app.insert_resource(FightResource {
             ..Default::default()
@@ -53,19 +52,17 @@ impl Plugin for InGamePlugin {
             Update,
             (
                 Self::spawn_queue,
-                Self::input_reader,
                 Self::input_message_reader,
             )
                 .chain()
                 .run_if(in_state(GameState::InMatch)),
         );
 
-        app.add_systems(Update, Self::input_message_reader);
     }
 }
 
 #[derive(Message, Debug)]
-pub struct InputMessage {
+pub struct InGameInputMessage {
     pub fighter_action: FighterAction,
     pub controller_id: String,
     pub player_port: PlayerControllerPort,
@@ -75,9 +72,15 @@ pub struct InputMessage {
 impl InGamePlugin {
     fn input_message_reader(
         mut fighters: Query<(&PlayerControllerPort, &Fighter, &mut Transform)>,
-        mut input_message_reader: MessageReader<InputMessage>,
+        mut input_message_reader: MessageReader<InGameInputMessage>,
         time: Res<Time>,
+        server_state: Res<State<ServerState>>
     ) {
+        if !server_state.eq(&ServerState::Started){
+            // todo!("handling in game inputs when the server is not already started locally is not currently supported");
+            return;
+        }
+
         for message in input_message_reader.read() {
             info!("Received input message:{:?}", message);
             let Some((_, fighter, mut transform)) = fighters
@@ -97,153 +100,6 @@ impl InGamePlugin {
                     }
                 }
                 other => debug!("Unhandled action {:?} for {:?}", other, message.player_port),
-            }
-        }
-    }
-
-    fn local_controller_input(
-        gamepad: &Gamepad,
-        controller_id: String,
-        player_port: PlayerControllerPort,
-        message_writer: &mut MessageWriter<InputMessage>,
-    ) {
-        if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::North) {
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::Taunt,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: None,
-            });
-        }
-        if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::East) {
-            info!("east special attack button pressed");
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::SpecialAttack,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: None,
-            });
-        }
-        if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::South) {
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::Jump,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: Some(Vec2::new(0.0, BASE_PLAYER_JUMP)),
-            });
-        }
-        if gamepad.just_pressed(bevy::input::gamepad::GamepadButton::West) {
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::NormalAttack,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: None,
-            });
-        }
-        if gamepad.just_pressed(GamepadButton::LeftTrigger) {
-            info!("left trigger grab pressed");
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::Grab,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: None,
-            });
-        }
-        if gamepad.just_pressed(GamepadButton::RightTrigger) {
-            info!("right trigger grab right presed");
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::Grab,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: None,
-            });
-        }
-        if gamepad.just_pressed(GamepadButton::LeftTrigger2) {
-            info!("left trigger 2 doge");
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::RollLeft,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: None,
-            });
-        }
-        if gamepad.just_pressed(GamepadButton::RightTrigger2) {
-            info!("right trigger 2 dodge");
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::RollRight,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: None,
-            });
-        }
-        if gamepad.just_pressed(GamepadButton::Start) {
-            info!("start button");
-            //TODO: Pause here
-        }
-        if gamepad.just_pressed(GamepadButton::Select) {
-            info!("select button");
-            //TODO: do nothing in game? Not sure what select should really even do
-        }
-        if gamepad.just_pressed(GamepadButton::LeftThumb) {
-            info!("left thumb button");
-        }
-        if gamepad.just_pressed(GamepadButton::RightThumb) {
-            info!("right thumb button");
-        }
-
-        let left_stick = gamepad.left_stick();
-        if left_stick.length() > AXIS_DEADZONE {
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::Movement,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: Some(left_stick.clamp_length_max(1.0)),
-            });
-        }
-
-        let right_stick = gamepad.right_stick();
-        if right_stick.length() > AXIS_DEADZONE {
-            message_writer.write(InputMessage {
-                fighter_action: FighterAction::RightStick,
-                controller_id: controller_id.clone(),
-                player_port: player_port.clone(),
-                movement: Some(right_stick.clamp_length_max(1.0)),
-            });
-        }
-    }
-    fn input_reader(
-        gamepads: Query<(&Name, &Gamepad)>,
-        local_input_resource: Res<LocalInputResource>,
-        server_state: Res<State<ServerState>>,
-        mut input_message_writer: MessageWriter<InputMessage>,
-    ) {
-        for (name, gamepad) in gamepads.iter() {
-            match get_controller_id(gamepad) {
-                Ok(controller_id) => {
-                    if server_state.get() == &ServerState::Started {
-                        if let Some(local_port) = local_input_resource
-                            .controller_to_port_map
-                            .get(&controller_id)
-                        {
-                            Self::local_controller_input(
-                                gamepad,
-                                controller_id,
-                                local_port.clone(),
-                                &mut input_message_writer,
-                            );
-                        } else {
-                            error!(
-                                "could not handle input from name:{name} controllerId:{controller_id}"
-                            );
-                        }
-                    } else {
-                        todo!("controlling players when not self hosting not currently supported");
-                    }
-                }
-                Err(error) => error!(
-                    "Could not get controller id when registering input:{:?}",
-                    error
-                ),
             }
         }
     }
